@@ -192,6 +192,10 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
  <div class="hd">Chấm công đúng quy định</div>
  <ol class="rules"><li>Thấy rõ mặt, không đeo khẩu trang.</li><li>Hình ảnh thấy được không gian phòng khám / nơi làm việc.</li><li>Kiểm tra lại ảnh chấm công, nếu chưa đúng chuẩn thì chấm lại.</li><li class="red">KHÔNG chấm ở ngoài phạm vi phòng khám.</li><li class="red">Ảnh đã duyệt, quản lý vẫn kiểm tra lại; vi phạm sẽ hủy kết quả.</li><li class="red">Vi phạm nhiều lần có thể bị xử lý kỷ luật.</li></ol>
  <div class="ft"><button class="btn" id="rulesOk">Đã hiểu</button></div></div></div>
+<div class="modal" id="mPass"><div><div class="hd">Mật khẩu trên Google Sheet</div><div class="pad">
+ <p style="margin:0 0 6px">Google Sheet đang lưu một mật khẩu quản trị khác với máy này. Nhập mật khẩu đã dùng ở lần “Đẩy cấu hình” trước (thường là <b>admin123</b> nếu chưa đổi). Sau khi đẩy thành công, Sheet sẽ dùng mật khẩu hiện tại của máy này.</p>
+ <label for="mpIn">Mật khẩu đang lưu trên Sheet</label><input id="mpIn" type="password"></div>
+ <div class="ft"><button class="btn ghost" id="mpX">Hủy</button><button class="btn" id="mpOk">Thử lại</button></div></div></div>
 <div class="modal" id="mEdit"><div><div class="hd" id="edT" style="background:var(--pri);color:#fff">Sửa</div><div class="pad" id="edB"></div>
  <div class="ft"><button class="btn red hide" id="edDel">Xóa</button><button class="btn ghost" id="edX">Hủy</button><button class="btn" id="edOk">Lưu</button></div></div></div>
 
@@ -388,7 +392,7 @@ function renderAdmList(){const l=filtered();$('admList').innerHTML=l.length?'<p 
 ['fFrom','fTo','fEmp'].forEach(i=>$(i).onchange=renderAdmList);
 $('admList').onclick=ev=>{const a=ev.target.dataset.ap,j=ev.target.dataset.rj,id=a||j;if(!id)return;const r=recs.find(x=>x.id===id);if(!r)return;
  r.status=a?'Đã duyệt':'Hủy';sv('cc_recs',recs);renderAdmList();
- if(cfg.gas)fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'status',pass:cfg.adminPass,id:r.id,status:r.status})}).catch(()=>{})};
+ if(cfg.gas)adminCall(p=>gasPost({action:'status',pass:p,id:r.id,status:r.status})).then(j=>{if(!j.ok)toast('Chưa cập nhật lên Sheet: '+(j.error||''),1)}).catch(()=>{})};
 $('csv').onclick=()=>{if(!licOk){toast('Cần kích hoạt bản quyền để xuất Excel',1);return}
  const H=['Ngày','Giờ','Loại','Mã NV','Họ tên','Ca','Địa điểm','Khoảng cách (m)','Sai số (m)','Trong phạm vi','Khuôn mặt','Độ lệch mặt','Vĩ độ','Kinh độ','Thiết bị','Trạng thái','Link ảnh'];
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -396,8 +400,8 @@ $('csv').onclick=()=>{if(!licOk){toast('Cần kích hoạt bản quyền để x
  const b=new Blob(['﻿'+[H.map(q).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ChamCong_'+$('fFrom').value+'_'+$('fTo').value+'.csv';a.click()};
 $('pull').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
- try{const u=cfg.gas+'?action=records&pass='+encodeURIComponent(cfg.adminPass)+'&from='+$('fFrom').value+'&to='+$('fTo').value;const j=await (await fetch(u)).json();
-  if(!j.ok)throw 0;let n=0;for(const r of j.records){const o=recs.find(x=>x.id===r.id);if(o){o.status=r.status;o.photoUrl=r.photoUrl}else{recs.push(Object.assign(r,{synced:true,photo:''}));n++}}
+ try{const j=await adminCall(p=>fetch(cfg.gas+'?action=records&pass='+encodeURIComponent(p)+'&from='+$('fFrom').value+'&to='+$('fTo').value).then(r=>r.json()));
+  if(!j.ok){toast('Lỗi: '+(j.error||''),1);return}let n=0;for(const r of j.records){const o=recs.find(x=>x.id===r.id);if(o){o.status=r.status;o.photoUrl=r.photoUrl}else{recs.push(Object.assign(r,{synced:true,photo:''}));n++}}
   sv('cc_recs',recs);renderAdmList();toast('Đã tải '+j.records.length+' lượt ('+n+' mới)')}catch(e){toast('Không tải được – kiểm tra link và mật khẩu',1)}};
 
 /* sửa danh mục */
@@ -439,17 +443,25 @@ $('saveCfg').onclick=async()=>{Object.assign(cfg,{org:$('sOrg').value.trim()||DE
  const f=$('sLogo').files[0];if(f){cfg.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
  saveCfg();await pullLic();await checkLic();toast('Đã lưu cài đặt')};
 $('pushCfg').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
- try{const j=await (await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'saveConfig',pass:cfg.prevPass||cfg.adminPass,config:Object.assign({},cfg,{prevPass:undefined,gas:undefined})})})).json();
-  if(j.ok&&cfg.prevPass){delete cfg.prevPass;saveCfg()}
+ try{const j=await adminCall(p=>gasPost({action:'saveConfig',pass:p,config:Object.assign({},cfg,{prevPass:undefined,sheetPass:undefined,gas:undefined})}));
+  if(j.ok){delete cfg.prevPass;delete cfg.sheetPass;saveCfg()}
   toast(j.ok?'Đã đẩy cấu hình – các điện thoại sẽ tự tải khi mở app':'Lỗi: '+(j.error||''),!j.ok)}catch(e){toast('Không kết nối được Google Sheet',1)}};
+/* gọi máy chủ cần mật khẩu: nếu Sheet báo sai thì hỏi mật khẩu đang lưu trên Sheet rồi thử lại */
+const gasPost=b=>fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(r=>r.json());
+const sheetPass=()=>cfg.sheetPass||cfg.prevPass||cfg.adminPass;
+function askPass(){return new Promise(res=>{const m=$('mPass');$('mpIn').value='';m.style.display='flex';setTimeout(()=>$('mpIn').focus(),50);
+ $('mpOk').onclick=()=>{m.style.display='none';res($('mpIn').value)};$('mpX').onclick=()=>{m.style.display='none';res('')}})}
+async function adminCall(make){let j=await make(sheetPass());
+ while(!j.ok&&/mật khẩu/i.test(j.error||'')){const p=await askPass();if(!p)return j;j=await make(p);if(j.ok){cfg.sheetPass=p;saveCfg()}}
+ return j}
 async function pullCfg(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=config')).json();
- if(j.ok&&j.config){const keep={gas:cfg.gas,adminPass:cfg.adminPass,prevPass:cfg.prevPass};cfg=Object.assign({},DEF,j.config,keep);saveCfg();brand();checkLic()}}catch(e){}}
+ if(j.ok&&j.config){const keep={gas:cfg.gas,adminPass:cfg.adminPass,prevPass:cfg.prevPass,sheetPass:cfg.sheetPass};cfg=Object.assign({},DEF,j.config,keep);saveCfg();brand();checkLic()}}catch(e){}}
 
 $('licBtn').onclick=async()=>{const k=$('licKey').value.trim().toUpperCase();
  if(k!==await mkKey(cfg.org)){toast('Key không đúng với tên đơn vị “'+cfg.org+'”',1);return}
  sv('cc_lic',k);await checkLic();
  if(!cfg.gas){toast('Kích hoạt trên máy này. Nhập link Apps Script để mọi thiết bị tự nhận bản quyền.');return}
- try{const j=await (await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'setLicense',pass:cfg.prevPass||cfg.adminPass,key:k,org:cfg.org})})).json();
+ try{const j=await adminCall(p=>gasPost({action:'setLicense',pass:p,key:k,org:cfg.org}));
   toast(j.ok?'Kích hoạt thành công – đã lưu lên Google Sheet, mọi thiết bị tự nhận':'Đã kích hoạt trên máy này, chưa lưu lên Sheet: '+(j.error||''),!j.ok)}catch(e){toast('Đã kích hoạt trên máy này, không kết nối được Google Sheet',1)}};
 $('auGen').onclick=async()=>{if(await sha($('auPass').value)!==AUTHOR_H){$('auOut').textContent='Sai mật khẩu tác giả';return}$('auOut').textContent=await mkKey($('auOrg').value||cfg.org)};
 
