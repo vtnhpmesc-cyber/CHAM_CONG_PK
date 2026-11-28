@@ -197,6 +197,8 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
 
 <script>
 {
+/* DÁN LINK APPS SCRIPT (.../exec) VÀO ĐÂY TRƯỚC KHI ĐƯA LÊN NETLIFY – mọi điện thoại mở link sẽ tự kết nối và nhận bản quyền */
+const GAS_URL='https://script.google.com/macros/s/AKfycbzPHfh5R_mjgr6eZ6RhHzQ4LblDz4FlAg1LNfIn7lD16BTPxpjrF3gwQ5Ok7f5fT6DCuA/exec';
 const AUTHOR='Vũ Thiên Ngoạn – 0968834366';
 const AUTHOR_H='4f1c2d4976600a07b65a9bb9d47f6bbf74709f296227465c7b63cfbb6a422f81';
 const FA='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js';
@@ -218,6 +220,7 @@ const DEF={org:'Phòng khám Đa khoa Hải Phòng',co:'CÔNG TY CỔ PHẦN D�
  shifts:[{id:'S1',name:'Hành chính 7h30–17h',start:'07:30',end:'17:00',grace:5},{id:'S2',name:'Ca sáng 6h–14h',start:'06:00',end:'14:00',grace:5}],
  employees:[{id:'NV001',name:'Nguyễn Văn A',title:'Kỹ thuật viên X-quang',shift:'S1',pin:'1234',desc:null}]};
 let cfg=Object.assign({},DEF,ld('cc_cfg',{}));
+if(!cfg.gas&&GAS_URL)cfg.gas=GAS_URL;
 let recs=ld('cc_recs',[]);
 let me=ld('cc_me',null);
 const dev=ld('cc_dev',null)||(()=>{const d='DV-'+uid().toUpperCase();sv('cc_dev',d);return d})();
@@ -236,7 +239,10 @@ function brand(){
  $('lic').classList.toggle('hide',licOk);
 }
 async function checkLic(){const k=ld('cc_lic','');licOk=!!k&&k===await mkKey(cfg.org);brand();
- $('licSt').innerHTML=licOk?'<span class="pill p-ok">Đã kích hoạt cho '+esc(cfg.org)+'</span>':'<span class="pill p-bad">Chưa kích hoạt – dùng thử</span>'}
+ $('licSt').innerHTML=licOk?'<span class="pill p-ok">Đã kích hoạt cho '+esc(cfg.org)+'</span>'+(cfg.gas?' <span class="pill p-mut">Đã lưu trên Google Sheet</span>':''):'<span class="pill p-bad">Chưa kích hoạt – dùng thử</span>'}
+async function pullLic(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=license')).json();
+ if(j.ok&&j.key){sv('cc_lic',String(j.key).toUpperCase());if(j.org&&j.org!==cfg.org&&j.key===await mkKey(j.org)){cfg.org=j.org;saveCfg()}}
+ await checkLic()}catch(e){}}
 
 /* ---------- điều hướng ---------- */
 function show(v){
@@ -431,7 +437,7 @@ function shEdit(i){const s=i>=0?cfg.shifts[i]:{id:'S'+uid(),name:'',start:'07:30
 $('saveCfg').onclick=async()=>{Object.assign(cfg,{org:$('sOrg').value.trim()||DEF.org,co:$('sCo').value.trim(),addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),block:+$('sBlock').value,face:+$('sFace').value,thr:+$('sThr').value||.5,gas:$('sGas').value.trim()});
  if($('sPass').value){if(!cfg.prevPass)cfg.prevPass=cfg.adminPass;cfg.adminPass=$('sPass').value;$('sPass').value=''}
  const f=$('sLogo').files[0];if(f){cfg.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
- saveCfg();await checkLic();toast('Đã lưu cài đặt')};
+ saveCfg();await pullLic();await checkLic();toast('Đã lưu cài đặt')};
 $('pushCfg').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
  try{const j=await (await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'saveConfig',pass:cfg.prevPass||cfg.adminPass,config:Object.assign({},cfg,{prevPass:undefined,gas:undefined})})})).json();
   if(j.ok&&cfg.prevPass){delete cfg.prevPass;saveCfg()}
@@ -439,11 +445,16 @@ $('pushCfg').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps
 async function pullCfg(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=config')).json();
  if(j.ok&&j.config){const keep={gas:cfg.gas,adminPass:cfg.adminPass,prevPass:cfg.prevPass};cfg=Object.assign({},DEF,j.config,keep);saveCfg();brand();checkLic()}}catch(e){}}
 
-$('licBtn').onclick=async()=>{sv('cc_lic',$('licKey').value.trim().toUpperCase());await checkLic();toast(licOk?'Kích hoạt thành công':'Key không đúng với tên đơn vị',!licOk)};
+$('licBtn').onclick=async()=>{const k=$('licKey').value.trim().toUpperCase();
+ if(k!==await mkKey(cfg.org)){toast('Key không đúng với tên đơn vị “'+cfg.org+'”',1);return}
+ sv('cc_lic',k);await checkLic();
+ if(!cfg.gas){toast('Kích hoạt trên máy này. Nhập link Apps Script để mọi thiết bị tự nhận bản quyền.');return}
+ try{const j=await (await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'setLicense',pass:cfg.prevPass||cfg.adminPass,key:k,org:cfg.org})})).json();
+  toast(j.ok?'Kích hoạt thành công – đã lưu lên Google Sheet, mọi thiết bị tự nhận':'Đã kích hoạt trên máy này, chưa lưu lên Sheet: '+(j.error||''),!j.ok)}catch(e){toast('Đã kích hoạt trên máy này, không kết nối được Google Sheet',1)}};
 $('auGen').onclick=async()=>{if(await sha($('auPass').value)!==AUTHOR_H){$('auOut').textContent='Sai mật khẩu tác giả';return}$('auOut').textContent=await mkKey($('auOrg').value||cfg.org)};
 
 /* khởi động */
-(async()=>{await checkLic();brand();show(me&&emp(me)?'vHome':'vLogin');await pullCfg();sync();if(me&&!emp(me)){me=null;show('vLogin')}})();
+(async()=>{await checkLic();brand();show(me&&emp(me)?'vHome':'vLogin');await pullCfg();await pullLic();sync();if(me&&!emp(me)){me=null;show('vLogin')}})();
 }
 </script>
 </body>
