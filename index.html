@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4f9c">
+<title>Chấm công nhận diện</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rõ ràng, nhanh, dùng một tay ngoài hiện trường
+   IDEA: thẻ chấm công của phòng khám – camera, vị trí, giờ
+   PICTURE: khung camera trực tiếp với ô nhận diện khuôn mặt
+   COLOUR+TYPE: xanh y tế #0b4f9c, đỏ cảnh báo, xanh lá xác nhận; Be Vietnam Pro
+   LAYOUT: một cột điện thoại, tab dưới cùng */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0e141c);--card:light-dark(#fff,#17202b);--ink:light-dark(#14202e,#e6edf5);--mut:light-dark(#5b6b7d,#93a3b5);--line:light-dark(#dbe3ec,#2a3644);--pri:#0b4f9c;--pri2:light-dark(#e3eefb,#16304f);--ok:#14853b;--bad:#d1242f;--warn:#e9a100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit}
+header{background:var(--pri);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:5}
+header img,.logo{width:42px;height:42px;border-radius:10px;background:#fff;object-fit:contain;flex:none;display:grid;place-items:center;color:var(--pri);font-weight:700;font-size:13px}
+header .t{flex:1}header b{display:block;font-size:16px;line-height:1.2}header small{opacity:.85;font-size:12px}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.card h3{margin:0;padding:12px 14px;font-size:16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pad{padding:12px 14px}
+.tag{display:inline-block;background:var(--pri);color:#fff;border-radius:8px;padding:4px 10px;font-weight:600;font-size:14px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row span{color:var(--mut)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.p-ok{background:#dff3e5;color:#0f6b2f}.p-bad{background:#fde3e4;color:#b01d27}.p-warn{background:#fff1c7;color:#7a5600}.p-mut{background:var(--pri2);color:var(--pri)}
+.cam{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:10px}
+.thumbs{display:grid;gap:6px;grid-template-rows:repeat(4,minmax(0,1fr))}
+.thumbs div{min-height:0;border:2px solid #e9c46a;border-radius:6px;background:light-dark(#d9dee5,#253140) center/cover;position:relative}
+.thumbs div:first-child{border-color:var(--ok)}
+.thumbs div i{position:absolute;left:3px;top:3px;background:#fff;color:#000;font:700 11px/1 sans-serif;padding:2px 4px;border-radius:3px;font-style:normal}
+.vid{position:relative;aspect-ratio:3/4;background:#222;border-radius:8px;overflow:hidden}
+.vid video,.vid canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.vid .msg{position:absolute;inset:auto 8px 8px;color:#fff;font-size:13px;text-align:center;text-shadow:0 1px 3px #000}
+.vid .start{position:absolute;inset:0;margin:auto;width:max-content;height:max-content}
+.state{margin:0 10px;border-radius:8px;padding:10px;text-align:center;font-weight:600;color:#fff;background:var(--warn)}
+.state.ok{background:var(--ok)}.state.bad{background:var(--bad)}
+.who{text-align:center;padding:8px 10px 0;font-weight:600}.when{text-align:center;color:var(--bad);font-weight:600;font-size:18px}
+.btn{min-height:46px;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--pri);color:#fff}
+.btn.big{display:block;margin:12px auto 14px;background:var(--ok);font-size:18px;padding:12px 34px}
+.btn.ghost{background:var(--pri2);color:var(--pri)}.btn.red{background:var(--bad)}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6aa8ff;outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--card);color:var(--ink)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.note{background:var(--card);border-left:4px solid var(--bad);border-radius:10px;padding:10px 14px;font-size:15px}
+.note ul{margin:4px 0;padding-left:18px}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{background:none;border:0;padding:8px 2px;min-height:58px;color:var(--mut);font-size:12px;font-weight:600;cursor:pointer}
+nav button svg{display:block;margin:0 auto 2px;width:24px;height:24px}
+nav button.on{color:var(--pri)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right}.scroll{overflow-x:auto}
+.sun{color:var(--mut)}
+.toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;z-index:20;box-shadow:0 6px 20px #0004;display:none;max-width:92vw}
+.toast.bad{background:var(--bad)}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:30;padding:14px}
+.modal>div{background:var(--card);border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.modal .hd{background:#f4b400;color:#14202e;padding:12px 16px;font-weight:700;font-size:18px;display:flex;justify-content:space-between}
+.rules{padding:6px 16px 0;margin:0;font-size:15px}.rules li{margin:6px 0;color:#1c5fb7}.rules li.red{color:var(--bad);font-weight:600}
+.ft{padding:12px 16px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.rec{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rec img{width:56px;height:72px;object-fit:cover;border-radius:6px;background:#333}
+.rec small{color:var(--mut);display:block}
+.foot{text-align:center;font-size:12px;color:var(--mut);padding:8px 12px 16px}
+.banner{background:#fff1c7;color:#6b4b00;text-align:center;font-size:13px;padding:6px}
+.hide{display:none!important}
+@media(max-width:380px){.cam{grid-template-columns:64px 1fr}}
+@media(prefers-reduced-motion:no-preference){.toast{animation:pop .25s}@keyframes pop{from{opacity:0;transform:translate(-50%,-8px)}}}
+</style>
+</head>
+<body>
+<header><div id="hLogo" class="logo">PKĐK</div><div class="t"><b id="hOrg">Phòng khám Đa khoa Hải Phòng</b><small>Chấm công nhận diện khuôn mặt</small></div></header>
+<div id="lic" class="banner hide">Bản dùng thử – chưa nhập key bản quyền (Quản trị → Bản quyền)</div>
+
+<main class="wrap">
+<!-- ĐĂNG NHẬP -->
+<section id="vLogin" class="hide">
+ <div class="card"><h3>Đăng nhập nhân viên</h3><div class="pad">
+  <label for="lgId">Mã nhân viên</label><input id="lgId" autocomplete="username" placeholder="VD: NV001">
+  <label for="lgPin">Mã PIN</label><input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password">
+  <p id="lgErr" style="color:var(--bad);min-height:1.5em;margin:6px 0"></p>
+  <button class="btn" id="lgBtn" style="width:100%">Đăng nhập</button>
+  <p style="font-size:13px;color:var(--mut)">Lần đầu dùng: quản trị thêm nhân viên ở tab Quản trị. Dữ liệu mẫu: NV001 / PIN 1234.</p>
+ </div></div>
+</section>
+
+<!-- CHẤM CÔNG -->
+<section id="vHome" class="hide">
+ <h2 style="margin:4px 0 8px;font-size:26px">Chấm công nhận diện</h2>
+ <span class="tag" id="meTag"></span>
+ <div class="card" style="margin-top:10px">
+  <h3><span id="shName">Ca làm</span><button class="btn ghost sm" id="logout">Đổi người</button></h3>
+  <div class="pad">
+   <div class="row"><span>Giờ chấm vào</span><b class="num" id="tIn">--:--</b></div>
+   <div class="row"><span>Trễ (phút)</span><b class="pill p-mut num" id="tLate">0</b></div>
+   <div class="row"><span>Giờ chấm ra</span><b class="num" id="tOut">--:--</b></div>
+   <div class="row"><span>Sớm (phút)</span><b class="pill p-mut num" id="tEarly">0</b></div>
+   <div class="row"><span>Khoảng cách</span><b class="num" id="tDist">Đang lấy vị trí…</b></div>
+   <div class="row"><span>Kiểu chấm</span><b class="pill p-warn">Nhận diện – Camera</b></div>
+  </div>
+ </div>
+ <div class="card">
+  <h3><span id="nextType">Chấm vào</span><span class="pill p-mut" id="faceSt">Khuôn mặt: chưa bật</span></h3>
+  <div class="cam">
+   <div class="thumbs" id="thumbs"></div>
+   <div class="vid"><video id="video" playsinline muted></video><canvas id="ovl"></canvas>
+    <button class="btn start" id="camBtn">Bật camera</button><div class="msg" id="camMsg"></div></div>
+  </div>
+  <div class="state" id="locSt">Đang lấy vị trí</div>
+  <div class="who" id="who"></div><div class="when num" id="clock"></div>
+  <button class="btn big" id="punch" disabled>📷 Chấm công</button>
+  <div class="pad hide" id="enrollBox" style="padding-top:0;text-align:center">
+   <button class="btn ghost sm" id="enroll">Đăng ký khuôn mặt mẫu</button>
+  </div>
+ </div>
+ <div class="note"><b>Chú ý</b><ul><li>Trình duyệt khuyến nghị: Safari (iPhone) và Chrome (Android).</li><li>Chụp rõ mặt, không đeo khẩu trang, thấy được không gian nơi làm việc.</li><li>Cho phép Camera và Vị trí khi trình duyệt hỏi.</li></ul></div>
+</section>
+
+<!-- LỊCH SỬ -->
+<section id="vHist" class="hide">
+ <div class="card"><h3>Lịch sử chấm công hôm nay</h3><div class="pad" id="histList"></div></div>
+</section>
+
+<!-- CHUYÊN CẦN -->
+<section id="vAtt" class="hide">
+ <div class="card"><h3>Tình trạng chuyên cần <input type="month" id="attMonth" style="width:auto;min-height:36px"></h3>
+  <div class="pad"><div class="g2" id="attSum" style="margin-bottom:8px"></div>
+  <div class="scroll"><table><thead><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th class="r">Trễ</th><th class="r">Sớm</th><th class="r">Công</th></tr></thead><tbody id="attBody"></tbody></table></div></div></div>
+</section>
+
+<!-- QUẢN TRỊ -->
+<section id="vAdm" class="hide">
+ <div class="card" id="admLock"><h3>Quản trị</h3><div class="pad">
+  <label for="admPass">Mật khẩu quản trị</label><input id="admPass" type="password">
+  <button class="btn" id="admIn" style="margin-top:10px;width:100%">Vào quản trị</button>
+  <p style="font-size:13px;color:var(--mut)">Mật khẩu mặc định: admin123 – đổi ngay sau khi đăng nhập.</p></div></div>
+ <div id="admBody" class="hide">
+  <div class="card"><h3>Bảng chấm công <button class="btn sm" id="csv">Xuất Excel (CSV)</button></h3><div class="pad">
+   <div class="g2"><div><label for="fFrom">Từ ngày</label><input type="date" id="fFrom"></div><div><label for="fTo">Đến ngày</label><input type="date" id="fTo"></div></div>
+   <div class="g2" style="margin-top:8px"><select id="fEmp"></select><button class="btn ghost" id="pull">Tải từ Google Sheet</button></div>
+   <div id="admList" style="margin-top:8px"></div></div></div>
+
+  <div class="card"><h3>Nhân viên <button class="btn sm" id="empAdd">+ Thêm</button></h3><div class="pad" id="empList"></div></div>
+  <div class="card"><h3>Địa điểm chấm công <button class="btn sm" id="locAdd">+ Thêm</button></h3><div class="pad" id="locList"></div></div>
+  <div class="card"><h3>Ca làm <button class="btn sm" id="shAdd">+ Thêm</button></h3><div class="pad" id="shList"></div></div>
+
+  <div class="card"><h3>Cài đặt</h3><div class="pad">
+   <label for="sOrg">Tên đơn vị</label><input id="sOrg">
+   <label for="sCo">Công ty chủ quản</label><input id="sCo">
+   <label for="sAddr">Địa chỉ</label><input id="sAddr">
+   <label for="sPhone">Điện thoại</label><input id="sPhone">
+   <label for="sLogo">Logo (ảnh)</label><input id="sLogo" type="file" accept="image/*">
+   <label for="sBlock">Khi ở ngoài phạm vi</label><select id="sBlock"><option value="0">Cho chấm, đánh dấu “Ngoài phạm vi” để HR duyệt</option><option value="1">Không cho chấm</option></select>
+   <label for="sFace">Nhận diện khuôn mặt</label><select id="sFace"><option value="0">Ghi nhận, không bắt buộc khớp</option><option value="1">Bắt buộc khớp khuôn mặt mẫu</option></select>
+   <label for="sThr">Ngưỡng khớp (0.40 chặt – 0.60 lỏng)</label><input id="sThr" type="number" step="0.01" min="0.3" max="0.7">
+   <label for="sGas">Link Google Apps Script (đồng bộ nhiều điện thoại)</label><input id="sGas" placeholder="https://script.google.com/macros/s/…/exec">
+   <label for="sPass">Đổi mật khẩu quản trị</label><input id="sPass" type="password" placeholder="Để trống nếu không đổi">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="saveCfg">Lưu cài đặt</button><button class="btn ghost" id="pushCfg">Đẩy cấu hình lên Sheet</button><button class="btn ghost" id="admOut">Thoát quản trị</button></div>
+  </div></div>
+
+  <div class="card"><h3>Bản quyền</h3><div class="pad">
+   <div id="licSt"></div>
+   <label for="licKey">Key bản quyền</label><input id="licKey" placeholder="XXXX-XXXX-XXXX">
+   <button class="btn" id="licBtn" style="margin-top:8px">Kích hoạt</button>
+   <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mut)">Tạo key (dành cho tác giả)</summary>
+    <label for="auPass">Mật khẩu tác giả</label><input id="auPass" type="password">
+    <label for="auOrg">Tên đơn vị cấp key</label><input id="auOrg">
+    <button class="btn ghost" id="auGen" style="margin-top:8px">Tạo key</button><p id="auOut" class="num" style="font-weight:700;font-size:18px"></p>
+   </details></div></div>
+ </div>
+</section>
+<div class="foot" id="foot"></div>
+</main>
+
+<nav>
+ <button data-v="vHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Chấm công</button>
+ <button data-v="vHist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hôm nay</button>
+ <button data-v="vAtt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Chuyên cần</button>
+ <button data-v="vAdm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Quản trị</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="mRules"><div>
+ <div class="hd">Chấm công đúng quy định</div>
+ <ol class="rules"><li>Thấy rõ mặt, không đeo khẩu trang.</li><li>Hình ảnh thấy được không gian phòng khám / nơi làm việc.</li><li>Kiểm tra lại ảnh chấm công, nếu chưa đúng chuẩn thì chấm lại.</li><li class="red">KHÔNG chấm ở ngoài phạm vi phòng khám.</li><li class="red">Ảnh đã duyệt, quản lý vẫn kiểm tra lại; vi phạm sẽ hủy kết quả.</li><li class="red">Vi phạm nhiều lần có thể bị xử lý kỷ luật.</li></ol>
+ <div class="ft"><button class="btn" id="rulesOk">Đã hiểu</button></div></div></div>
+<div class="modal" id="mEdit"><div><div class="hd" id="edT" style="background:var(--pri);color:#fff">Sửa</div><div class="pad" id="edB"></div>
+ <div class="ft"><button class="btn red hide" id="edDel">Xóa</button><button class="btn ghost" id="edX">Hủy</button><button class="btn" id="edOk">Lưu</button></div></div></div>
+
+<script>
+{
+const AUTHOR='Vũ Thiên Ngoạn – 0968834366';
+const AUTHOR_H='4f1c2d4976600a07b65a9bb9d47f6bbf74709f296227465c7b63cfbb6a422f81';
+const FA='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js';
+const FM='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('Bộ nhớ máy đầy – hãy xuất dữ liệu và xóa bớt',1);return false}};
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const mins=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function mkKey(org){const h=(await sha('PKDKHP-CHAMCONG|'+org.trim().toUpperCase())).slice(0,12).toUpperCase();return h.match(/.{4}/g).join('-')}
+
+const DEF={org:'Phòng khám Đa khoa Hải Phòng',co:'CÔNG TY CỔ PHẦN DỊCH VỤ Y TẾ HÀ NỘI',addr:'33 Kỳ Đồng, Phường Hồng Bàng, Thành phố Hải Phòng',phone:'0225 3530 838',logo:'',adminPass:'admin123',block:0,face:0,thr:.5,gas:'',
+ locations:[{id:'L1',name:'PKĐK Hải Phòng – 33 Kỳ Đồng',lat:20.8610,lng:106.6830,r:150}],
+ shifts:[{id:'S1',name:'Hành chính 7h30–17h',start:'07:30',end:'17:00',grace:5},{id:'S2',name:'Ca sáng 6h–14h',start:'06:00',end:'14:00',grace:5}],
+ employees:[{id:'NV001',name:'Nguyễn Văn A',title:'Kỹ thuật viên X-quang',shift:'S1',pin:'1234',desc:null}]};
+let cfg=Object.assign({},DEF,ld('cc_cfg',{}));
+let recs=ld('cc_recs',[]);
+let me=ld('cc_me',null);
+const dev=ld('cc_dev',null)||(()=>{const d='DV-'+uid().toUpperCase();sv('cc_dev',d);return d})();
+let licOk=false,pos=null,faceRes=null,faceReady=false,stream=null,loop=null,isAdm=false;
+
+function toast(t,bad){const e=$('toast');e.textContent=t;e.className='toast'+(bad?' bad':'');e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
+function saveCfg(){sv('cc_cfg',cfg)}
+function emp(id){return cfg.employees.find(e=>e.id.toUpperCase()===String(id).toUpperCase())}
+function shiftOf(e){return cfg.shifts.find(s=>s.id===e?.shift)||cfg.shifts[0]}
+
+function brand(){
+ $('hOrg').textContent=cfg.org;
+ const L=$('hLogo');
+ if(cfg.logo){L.outerHTML='<img id="hLogo" alt="Logo" src="'+esc(cfg.logo)+'">'}else if(L.tagName==='IMG'){L.outerHTML='<div id="hLogo" class="logo">PKĐK</div>'}
+ $('foot').innerHTML='<b>'+esc(cfg.co)+'</b><br>'+esc(cfg.org)+' · '+esc(cfg.addr)+' · ĐT '+esc(cfg.phone)+'<br>© Bản quyền: tác giả '+esc(AUTHOR)+' – xây dựng &amp; đóng gói webapp';
+ $('lic').classList.toggle('hide',licOk);
+}
+async function checkLic(){const k=ld('cc_lic','');licOk=!!k&&k===await mkKey(cfg.org);brand();
+ $('licSt').innerHTML=licOk?'<span class="pill p-ok">Đã kích hoạt cho '+esc(cfg.org)+'</span>':'<span class="pill p-bad">Chưa kích hoạt – dùng thử</span>'}
+
+/* ---------- điều hướng ---------- */
+function show(v){
+ if(v!=='vAdm'&&!me)v='vLogin';
+ for(const s of document.querySelectorAll('main>section'))s.classList.toggle('hide',s.id!==v);
+ for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.v===v||(v==='vLogin'&&b.dataset.v==='vHome'));
+ if(v==='vHome')renderHome();if(v==='vHist')renderHist();if(v==='vAtt')renderAtt();if(v==='vAdm')renderAdm();
+ if(v!=='vHome')stopCam();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- đăng nhập ---------- */
+$('lgBtn').onclick=()=>{const e=emp($('lgId').value.trim());
+ if(!e||String(e.pin)!==$('lgPin').value.trim()){$('lgErr').textContent='Sai mã nhân viên hoặc PIN';return}
+ me=e.id;sv('cc_me',me);$('lgPin').value='';$('lgErr').textContent='';show('vHome');
+ if(!ld('cc_rules_'+dkey(new Date()),0))$('mRules').style.display='flex'};
+$('rulesOk').onclick=()=>{$('mRules').style.display='none';sv('cc_rules_'+dkey(new Date()),1)};
+$('logout').onclick=()=>{me=null;sv('cc_me',null);stopCam();show('vLogin')};
+
+/* ---------- vị trí ---------- */
+function dist(a,b,c,d){const R=6371e3,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function nearest(p){let best=null;for(const l of cfg.locations){const d=dist(p.lat,p.lng,+l.lat,+l.lng);if(!best||d<best.d)best={l,d}}return best}
+function locUI(){const st=$('locSt');
+ if(!pos){st.className='state';st.textContent='Đang lấy vị trí…';$('tDist').textContent='—';return}
+ if(pos.err){st.className='state bad';st.textContent=pos.err;$('tDist').textContent='—';return}
+ const n=nearest(pos);if(!n){st.className='state bad';st.textContent='Chưa cài địa điểm chấm công';return}
+ const inR=n.d<=+n.l.r+Math.min(pos.acc,50);
+ st.className='state '+(inR?'ok':'bad');st.textContent=inR?'Vị trí chấm công chính xác':'Ngoài phạm vi chấm công';
+ $('tDist').textContent=Math.round(n.d)+' m (±'+Math.round(pos.acc)+' m)';
+ pos.near=n;pos.inR=inR;updPunch()}
+let watchId=null;
+function startGeo(){if(!navigator.geolocation){pos={err:'Thiết bị không hỗ trợ định vị'};locUI();return}
+ if(watchId!==null)return;
+ watchId=navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};locUI()},
+  e=>{pos={err:e.code===1?'Chưa cho phép truy cập vị trí – bật Vị trí cho trình duyệt':'Không lấy được vị trí, thử ra chỗ thoáng'};locUI()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+
+/* ---------- camera + khuôn mặt ---------- */
+function loadFace(){if(window.faceapi&&faceReady)return Promise.resolve(true);
+ return new Promise(res=>{const go=async()=>{try{await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FM),faceapi.nets.faceLandmark68Net.loadFromUri(FM),faceapi.nets.faceRecognitionNet.loadFromUri(FM),faceapi.nets.faceExpressionNet.loadFromUri(FM)]);faceReady=true;res(true)}catch(e){res(false)}};
+  if(window.faceapi)return go();const s=document.createElement('script');s.src=FA;s.onload=go;s.onerror=()=>res(false);document.head.appendChild(s)})}
+async function startCam(){
+ $('camMsg').textContent='Đang mở camera…';$('camBtn').classList.add('hide');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false});
+  const v=$('video');v.srcObject=stream;await v.play();$('camMsg').textContent='Đang tải bộ nhận diện…';
+  const ok=await loadFace();$('camMsg').textContent=ok?'':'Không tải được bộ nhận diện – vẫn chụp ảnh được';
+  $('faceSt').textContent=ok?'Khuôn mặt: đang dò':'Khuôn mặt: không khả dụng';
+  if(ok)faceLoop();updPunch();$('enrollBox').classList.toggle('hide',!ok);
+ }catch(e){$('camBtn').classList.remove('hide');$('camMsg').textContent='Không mở được camera – cho phép Camera và dùng HTTPS';}
+}
+function stopCam(){clearTimeout(loop);loop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('camBtn')?.classList.remove('hide')}
+$('camBtn').onclick=startCam;
+function faceLoop(){const v=$('video'),c=$('ovl');
+ const tick=async()=>{if(!stream)return;
+  try{const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).withFaceLandmarks().withFaceExpressions().withFaceDescriptor();
+   c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+   const e=emp(me);
+   if(r){const b=r.detection.box;let lab,col,st;
+    if(e?.desc){const d=faceapi.euclideanDistance(r.descriptor,e.desc);st=d<=cfg.thr?'ok':'fail';faceRes={st,d,desc:r.descriptor};lab=st==='ok'?'Nhận diện – chính xác':'Không khớp mẫu';col=st==='ok'?'#2f6bff':'#ff3b3b'}
+    else{faceRes={st:'noref',desc:r.descriptor};lab='Chưa có mặt mẫu';col='#e9a100'}
+    const ex=Object.entries(r.expressions).sort((a,b)=>b[1]-a[1])[0];
+    x.strokeStyle=col;x.lineWidth=3;x.strokeRect(b.x,b.y,b.width,b.height);
+    // canvas đang lật ngang: vẽ chữ ngược lại để đọc được
+    x.save();x.scale(-1,1);x.font='bold 18px sans-serif';const tx=-(b.x+b.width);
+    x.fillStyle=col;x.fillRect(tx,b.y-24,x.measureText(lab).width+10,22);x.fillStyle='#fff';x.fillText(lab,tx+5,b.y-7);
+    x.fillStyle='#0008';x.fillRect(tx,b.y+b.height+2,120,20);x.fillStyle='#fff';x.font='14px sans-serif';x.fillText(ex[0]+' ('+ex[1].toFixed(2)+')',tx+5,b.y+b.height+17);x.restore();
+    $('faceSt').textContent=lab;$('faceSt').className='pill '+(faceRes.st==='ok'?'p-ok':faceRes.st==='fail'?'p-bad':'p-warn');
+   }else{faceRes=null;$('faceSt').textContent='Không thấy khuôn mặt';$('faceSt').className='pill p-bad'}
+  }catch(e){}
+  updPunch();loop=setTimeout(tick,450)};tick()}
+function updPunch(){const b=$('punch');let ok=!!stream&&!!pos&&!pos.err;
+ if(ok&&cfg.block==1&&!pos.inR)ok=false;
+ if(ok&&cfg.face==1&&faceReady&&faceRes?.st!=='ok')ok=false;
+ b.disabled=!ok}
+function snap(){const v=$('video'),w=360,h=Math.round(w*v.videoHeight/v.videoWidth)||480,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+ x.translate(w,0);x.scale(-1,1);x.drawImage(v,0,0,w,h);x.setTransform(1,0,0,1,0,0);
+ const t=new Date();x.fillStyle='#0009';x.fillRect(0,h-34,w,34);x.fillStyle='#fff';x.font='bold 13px sans-serif';
+ x.fillText(t.toLocaleString('vi-VN')+' · '+(pos?.lat?pos.lat.toFixed(5)+','+pos.lng.toFixed(5):'no GPS'),6,h-19);x.fillText(cfg.org,6,h-5);
+ return c.toDataURL('image/jpeg',.72)}
+$('enroll').onclick=async()=>{const e=emp(me);if(!faceRes?.desc){toast('Chưa thấy khuôn mặt',1);return}
+ const ds=[];for(let i=0;i<3;i++){await new Promise(r=>setTimeout(r,500));if(faceRes?.desc)ds.push(Array.from(faceRes.desc))}
+ if(!ds.length){toast('Thử lại, giữ yên mặt',1);return}
+ e.desc=ds[0].map((_,i)=>ds.reduce((s,d)=>s+d[i],0)/ds.length);e.photo=snap();saveCfg();toast('Đã lưu khuôn mặt mẫu. Quản trị nên “Đẩy cấu hình lên Sheet”.')};
+
+/* ---------- chấm công ---------- */
+function todays(id){const k=dkey(new Date());return recs.filter(r=>r.emp===id&&r.day===k).sort((a,b)=>a.ts-b.ts)}
+$('punch').onclick=async()=>{const e=emp(me);if(!e)return;const t=new Date(),tdy=todays(e.id);
+ const r={id:uid(),emp:e.id,name:e.name,day:dkey(t),ts:t.getTime(),time:hm(t),type:tdy.length?'Ra':'Vào',
+  lat:pos?.lat??null,lng:pos?.lng??null,acc:pos?.acc??null,dist:pos?.near?Math.round(pos.near.d):null,loc:pos?.near?.l.name||'',inRange:!!pos?.inR,
+  face:faceRes?.st||'none',faceDist:faceRes?.d!=null?+faceRes.d.toFixed(3):null,photo:snap(),device:dev,shift:shiftOf(e)?.id,status:'Chờ duyệt',synced:false};
+ recs.push(r);sv('cc_recs',recs);renderHome();
+ toast(r.inRange?'Chấm công thành công!':'Đã chấm – NGOÀI phạm vi, chờ quản lý duyệt',!r.inRange);
+ sync()};
+async function sync(){if(!cfg.gas)return;for(const r of recs.filter(x=>!x.synced)){
+ try{const res=await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'punch',record:r})});const j=await res.json();
+  if(j.ok){r.synced=true;r.photoUrl=j.url||'';if(recs.length>300)r.photo=''}}catch(e){break}}
+ sv('cc_recs',recs)}
+window.addEventListener('online',sync);
+
+function calc(list,sh){const vin=list[0],vout=list.length>1?list[list.length-1]:null;let late=0,early=0;
+ if(vin&&sh){const d=new Date(vin.ts),m=d.getHours()*60+d.getMinutes()-mins(sh.start);late=m>(+sh.grace||0)?m:0}
+ if(vout&&sh){const d=new Date(vout.ts),m=mins(sh.end)-(d.getHours()*60+d.getMinutes());early=m>0?m:0}
+ return{vin,vout,late,early,cong:vin&&vout?1:vin?.5:0}}
+function renderHome(){const e=emp(me);if(!e){show('vLogin');return}
+ const sh=shiftOf(e),list=todays(e.id),c=calc(list,sh);
+ $('meTag').textContent=e.name+' – '+e.id;$('shName').textContent='Ca làm: '+(sh?sh.name:'—');
+ $('tIn').textContent=c.vin?.time||'--:--';$('tOut').textContent=c.vout?.time||'--:--';
+ $('tLate').textContent=c.late;$('tLate').className='pill num '+(c.late?'p-bad':'p-mut');
+ $('tEarly').textContent=c.early;$('tEarly').className='pill num '+(c.early?'p-bad':'p-mut');
+ $('nextType').textContent=list.length?'Chấm ra (lần chấm sau cùng tính giờ ra)':'Chấm vào';
+ $('who').textContent=e.name+' – '+e.id+(e.title?' · '+e.title:'');
+ const shots=list.slice(-3).reverse();
+ $('thumbs').innerHTML='<div style="background-image:url(\''+esc(e.photo||'')+'\')"><i>mẫu</i></div>'+[0,1,2].map(i=>'<div style="background-image:url(\''+esc(shots[i]?.photo||'')+'\')"></div>').join('');
+ startGeo();locUI();updPunch()}
+setInterval(()=>{const d=new Date();$('clock').textContent=dkey(d)+' '+d.toLocaleTimeString('vi-VN',{hour12:false})},1000);
+
+function recRow(r,adm){const ph=r.photo||'';
+ return '<div class="rec">'+(ph?'<img alt="" src="'+esc(ph)+'">':'<img alt="">')+'<div><b>'+esc(r.type)+' '+esc(r.time)+'</b>'+(adm?' · '+esc(r.name)+' ('+esc(r.emp)+')':'')+
+ '<small>'+esc(r.day)+' · '+(r.dist!=null?esc(r.dist)+' m · ':'')+esc(r.loc||'không rõ vị trí')+'</small>'+
+ '<small><span class="pill '+(r.inRange?'p-ok':'p-bad')+'">'+(r.inRange?'Trong phạm vi':'Ngoài phạm vi')+'</span> <span class="pill '+(r.face==='ok'?'p-ok':r.face==='fail'?'p-bad':'p-warn')+'">'+({ok:'Khớp mặt',fail:'Không khớp',noref:'Chưa có mẫu',none:'Không nhận diện'}[r.face]||'')+'</span>'+(r.lat?' <a target="_blank" rel="noopener" href="https://maps.google.com/?q='+esc(r.lat)+','+esc(r.lng)+'">Bản đồ</a>':'')+(r.photoUrl?' <a target="_blank" rel="noopener" href="'+esc(r.photoUrl)+'">Ảnh</a>':'')+'</small></div>'+
+ (adm?'<div style="display:grid;gap:4px"><button class="btn sm '+(r.status==='Đã duyệt'?'':'ghost')+'" data-ap="'+esc(r.id)+'">Duyệt</button><button class="btn sm '+(r.status==='Hủy'?'red':'ghost')+'" data-rj="'+esc(r.id)+'">Hủy</button></div>':'<span class="pill '+(r.status==='Đã duyệt'?'p-ok':r.status==='Hủy'?'p-bad':'p-mut')+'">'+esc(r.status)+'</span>')+'</div>'}
+function renderHist(){const l=todays(me).reverse();$('histList').innerHTML=l.length?l.map(r=>recRow(r)).join(''):'<p style="color:var(--mut)">Hôm nay chưa chấm công.</p>'}
+
+function renderAtt(){const e=emp(me),sh=shiftOf(e);if(!$('attMonth').value){const d=new Date();$('attMonth').value=d.getFullYear()+'-'+pad(d.getMonth()+1)}
+ const [y,m]=$('attMonth').value.split('-').map(Number),now=new Date(),last=new Date(y,m,0).getDate();let rows='',T={c:0,l:0,e:0,lt:0,ab:0};
+ for(let d=1;d<=last;d++){const dt=new Date(y,m-1,d);if(dt>now)break;const k=dkey(dt);
+  const list=recs.filter(r=>r.emp===e.id&&r.day===k&&r.status!=='Hủy').sort((a,b)=>a.ts-b.ts),c=calc(list,sh),sun=dt.getDay()===0;
+  T.c+=c.cong;T.l+=c.late;T.e+=c.early;if(c.late)T.lt++;if(!list.length&&!sun)T.ab++;
+  rows+='<tr class="'+(sun?'sun':'')+'"><td>'+pad(d)+'/'+pad(m)+(sun?' CN':'')+'</td><td class="num">'+(c.vin?.time||'')+'</td><td class="num">'+(c.vout?.time||'')+'</td><td class="r num">'+(c.late||'')+'</td><td class="r num">'+(c.early||'')+'</td><td class="r num">'+(c.cong||(sun?'':'0'))+'</td></tr>'}
+ $('attBody').innerHTML=rows;
+ $('attSum').innerHTML=[['Tổng công',T.c],['Số lần trễ',T.lt+' ('+T.l+' phút)'],['Về sớm',T.e+' phút'],['Ngày vắng (trừ CN)',T.ab]].map(([a,b])=>'<div class="card pad" style="margin:0"><small style="color:var(--mut)">'+a+'</small><div style="font-size:22px;font-weight:700" class="num">'+b+'</div></div>').join('')}
+$('attMonth').onchange=renderAtt;
+
+/* ---------- quản trị ---------- */
+$('admIn').onclick=()=>{if($('admPass').value===cfg.adminPass){isAdm=true;$('admPass').value='';renderAdm()}else toast('Sai mật khẩu',1)};
+$('admOut').onclick=()=>{isAdm=false;renderAdm()};
+function renderAdm(){$('admLock').classList.toggle('hide',isAdm);$('admBody').classList.toggle('hide',!isAdm);if(!isAdm)return;
+ const t=dkey(new Date());if(!$('fFrom').value)$('fFrom').value=t;if(!$('fTo').value)$('fTo').value=t;
+ $('fEmp').innerHTML='<option value="">Tất cả nhân viên</option>'+cfg.employees.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.id+' – '+e.name)+'</option>').join('');
+ renderAdmList();renderEmp();renderLoc();renderSh();
+ $('sOrg').value=cfg.org;$('sCo').value=cfg.co;$('sAddr').value=cfg.addr;$('sPhone').value=cfg.phone;$('sBlock').value=cfg.block;$('sFace').value=cfg.face;$('sThr').value=cfg.thr;$('sGas').value=cfg.gas;checkLic()}
+function filtered(){const f=$('fFrom').value,t=$('fTo').value,e=$('fEmp').value;return recs.filter(r=>(!f||r.day>=f)&&(!t||r.day<=t)&&(!e||r.emp===e)).sort((a,b)=>b.ts-a.ts)}
+function renderAdmList(){const l=filtered();$('admList').innerHTML=l.length?'<p style="color:var(--mut);margin:4px 0">'+l.length+' lượt chấm · '+l.filter(r=>!r.inRange).length+' ngoài phạm vi</p>'+l.map(r=>recRow(r,1)).join(''):'<p style="color:var(--mut)">Không có lượt chấm nào trong khoảng này trên máy này. Bấm “Tải từ Google Sheet” để xem của mọi điện thoại.</p>'}
+['fFrom','fTo','fEmp'].forEach(i=>$(i).onchange=renderAdmList);
+$('admList').onclick=ev=>{const a=ev.target.dataset.ap,j=ev.target.dataset.rj,id=a||j;if(!id)return;const r=recs.find(x=>x.id===id);if(!r)return;
+ r.status=a?'Đã duyệt':'Hủy';sv('cc_recs',recs);renderAdmList();
+ if(cfg.gas)fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'status',pass:cfg.adminPass,id:r.id,status:r.status})}).catch(()=>{})};
+$('csv').onclick=()=>{if(!licOk){toast('Cần kích hoạt bản quyền để xuất Excel',1);return}
+ const H=['Ngày','Giờ','Loại','Mã NV','Họ tên','Ca','Địa điểm','Khoảng cách (m)','Sai số (m)','Trong phạm vi','Khuôn mặt','Độ lệch mặt','Vĩ độ','Kinh độ','Thiết bị','Trạng thái','Link ảnh'];
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=filtered().reverse().map(r=>[r.day,r.time,r.type,r.emp,r.name,r.shift,r.loc,r.dist,r.acc!=null?Math.round(r.acc):'',r.inRange?'Có':'Không',r.face,r.faceDist,r.lat,r.lng,r.device,r.status,r.photoUrl||''].map(q).join(','));
+ const b=new Blob(['﻿'+[H.map(q).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ChamCong_'+$('fFrom').value+'_'+$('fTo').value+'.csv';a.click()};
+$('pull').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
+ try{const u=cfg.gas+'?action=records&pass='+encodeURIComponent(cfg.adminPass)+'&from='+$('fFrom').value+'&to='+$('fTo').value;const j=await (await fetch(u)).json();
+  if(!j.ok)throw 0;let n=0;for(const r of j.records){const o=recs.find(x=>x.id===r.id);if(o){o.status=r.status;o.photoUrl=r.photoUrl}else{recs.push(Object.assign(r,{synced:true,photo:''}));n++}}
+  sv('cc_recs',recs);renderAdmList();toast('Đã tải '+j.records.length+' lượt ('+n+' mới)')}catch(e){toast('Không tải được – kiểm tra link và mật khẩu',1)}};
+
+/* sửa danh mục */
+let edSave=null,edDelFn=null;
+function edit(title,fields,obj,onSave,onDel){$('edT').textContent=title;
+ $('edB').innerHTML=fields.map(f=>'<label for="ed_'+f[0]+'">'+f[1]+'</label>'+(f[2]==='select'?'<select id="ed_'+f[0]+'">'+f[3].map(o=>'<option value="'+esc(o[0])+'"'+(String(obj[f[0]])===String(o[0])?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>':f[2]==='file'?'<input id="ed_'+f[0]+'" type="file" accept="image/*">':'<input id="ed_'+f[0]+'" type="'+(f[2]||'text')+'" value="'+esc(obj[f[0]]??'')+'"'+(f[2]==='number'?' step="any"':'')+'>')).join('')+(title.startsWith('Địa điểm')?'<button class="btn ghost" id="edHere" style="margin-top:10px">Lấy vị trí hiện tại của tôi</button>':'');
+ $('edDel').classList.toggle('hide',!onDel);edSave=()=>{const o={};for(const f of fields){if(f[2]!=='file')o[f[0]]=$('ed_'+f[0]).value.trim()}return onSave(o)};edDelFn=onDel;$('mEdit').style.display='flex';
+ const h=$('edHere');if(h)h.onclick=()=>navigator.geolocation.getCurrentPosition(p=>{$('ed_lat').value=p.coords.latitude.toFixed(6);$('ed_lng').value=p.coords.longitude.toFixed(6);toast('Đã lấy vị trí (±'+Math.round(p.coords.accuracy)+' m)')},()=>toast('Không lấy được vị trí',1),{enableHighAccuracy:true})}
+$('edX').onclick=()=>$('mEdit').style.display='none';
+$('edOk').onclick=async()=>{if(await edSave()!==false){$('mEdit').style.display='none';saveCfg();renderAdm()}};
+$('edDel').onclick=()=>{if($('edDel').dataset.c!=='1'){$('edDel').dataset.c='1';$('edDel').textContent='Bấm lần nữa để xóa';return}
+ $('edDel').dataset.c='';$('edDel').textContent='Xóa';edDelFn();$('mEdit').style.display='none';saveCfg();renderAdm()};
+async function photoDesc(file){const img=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=fr.result};fr.readAsDataURL(file)});
+ const c=document.createElement('canvas'),w=360;c.width=w;c.height=Math.round(w*img.height/img.width);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ let desc=null;if(await loadFace()){const d=await faceapi.detectSingleFace(c,new faceapi.TinyFaceDetectorOptions({inputSize:416})).withFaceLandmarks().withFaceDescriptor();if(d)desc=Array.from(d.descriptor)}
+ return{photo:c.toDataURL('image/jpeg',.75),desc}}
+function renderEmp(){$('empList').innerHTML=cfg.employees.map((e,i)=>'<div class="row"><div><b>'+esc(e.id)+' – '+esc(e.name)+'</b><br><small style="color:var(--mut)">'+esc(e.title||'')+' · '+esc(shiftOf(e)?.name||'')+'</small></div><div style="display:flex;gap:6px;align-items:center"><span class="pill '+(e.desc?'p-ok':'p-warn')+'">'+(e.desc?'Có mặt mẫu':'Chưa có mẫu')+'</span><button class="btn ghost sm" data-e="'+i+'">Sửa</button></div></div>').join('')||'<p>Chưa có nhân viên.</p>'}
+$('empList').onclick=ev=>{const i=ev.target.dataset.e;if(i!=null)empEdit(+i)};$('empAdd').onclick=()=>empEdit(-1);
+function empEdit(i){const e=i>=0?cfg.employees[i]:{id:'',name:'',title:'',shift:cfg.shifts[0]?.id,pin:''};
+ edit(i>=0?'Sửa nhân viên':'Thêm nhân viên',[['id','Mã nhân viên'],['name','Họ tên'],['title','Chức danh'],['shift','Ca làm','select',cfg.shifts.map(s=>[s.id,s.name])],['pin','Mã PIN (4–6 số)'],['photo','Ảnh mẫu khuôn mặt (tùy chọn)','file'],['dev','Khuôn mặt mẫu','select',[['','Giữ nguyên'],['reset','Xóa mẫu để nhân viên đăng ký lại']]]],e,
+ async o=>{if(!o.id||!o.name||!o.pin){toast('Nhập đủ mã, họ tên, PIN',1);return false}
+  if(cfg.employees.some((x,j)=>j!==i&&x.id.toUpperCase()===o.id.toUpperCase())){toast('Trùng mã nhân viên',1);return false}
+  const n=Object.assign(e,{id:o.id,name:o.name,title:o.title,shift:o.shift,pin:o.pin});if(o.dev==='reset'){n.desc=null;n.photo=''}
+  const f=$('ed_photo').files[0];if(f){toast('Đang phân tích ảnh mẫu…');const p=await photoDesc(f);n.photo=p.photo;if(p.desc)n.desc=p.desc;else toast('Không tìm thấy khuôn mặt trong ảnh mẫu',1)}
+  if(i<0)cfg.employees.push(n)},i>=0?()=>cfg.employees.splice(i,1):null)}
+function renderLoc(){$('locList').innerHTML=cfg.locations.map((l,i)=>'<div class="row"><div><b>'+esc(l.name)+'</b><br><small class="num" style="color:var(--mut)">'+esc(l.lat)+', '+esc(l.lng)+' · bán kính '+esc(l.r)+' m</small></div><button class="btn ghost sm" data-l="'+i+'">Sửa</button></div>').join('')}
+$('locList').onclick=ev=>{const i=ev.target.dataset.l;if(i!=null)locEdit(+i)};$('locAdd').onclick=()=>locEdit(-1);
+function locEdit(i){const l=i>=0?cfg.locations[i]:{id:'L'+uid(),name:'',lat:'',lng:'',r:150};
+ edit('Địa điểm chấm công',[['name','Tên địa điểm'],['lat','Vĩ độ (lat)','number'],['lng','Kinh độ (lng)','number'],['r','Bán kính cho phép (m)','number']],l,
+ o=>{if(!o.name||isNaN(parseFloat(o.lat))||isNaN(parseFloat(o.lng))){toast('Nhập đủ tên và tọa độ',1);return false}Object.assign(l,{name:o.name,lat:+o.lat,lng:+o.lng,r:+o.r||150});if(i<0)cfg.locations.push(l)},i>=0?()=>cfg.locations.splice(i,1):null)}
+function renderSh(){$('shList').innerHTML=cfg.shifts.map((s,i)=>'<div class="row"><div><b>'+esc(s.name)+'</b><br><small class="num" style="color:var(--mut)">'+esc(s.start)+' – '+esc(s.end)+' · cho phép trễ '+esc(s.grace)+' phút</small></div><button class="btn ghost sm" data-s="'+i+'">Sửa</button></div>').join('')}
+$('shList').onclick=ev=>{const i=ev.target.dataset.s;if(i!=null)shEdit(+i)};$('shAdd').onclick=()=>shEdit(-1);
+function shEdit(i){const s=i>=0?cfg.shifts[i]:{id:'S'+uid(),name:'',start:'07:30',end:'17:00',grace:5};
+ edit('Ca làm',[['name','Tên ca'],['start','Giờ vào','time'],['end','Giờ ra','time'],['grace','Cho phép trễ (phút)','number']],s,
+ o=>{if(!o.name){toast('Nhập tên ca',1);return false}Object.assign(s,{name:o.name,start:o.start,end:o.end,grace:+o.grace||0});if(i<0)cfg.shifts.push(s)},i>=0?()=>cfg.shifts.splice(i,1):null)}
+
+$('saveCfg').onclick=async()=>{Object.assign(cfg,{org:$('sOrg').value.trim()||DEF.org,co:$('sCo').value.trim(),addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),block:+$('sBlock').value,face:+$('sFace').value,thr:+$('sThr').value||.5,gas:$('sGas').value.trim()});
+ if($('sPass').value){if(!cfg.prevPass)cfg.prevPass=cfg.adminPass;cfg.adminPass=$('sPass').value;$('sPass').value=''}
+ const f=$('sLogo').files[0];if(f){cfg.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
+ saveCfg();await checkLic();toast('Đã lưu cài đặt')};
+$('pushCfg').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
+ try{const j=await (await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'saveConfig',pass:cfg.prevPass||cfg.adminPass,config:Object.assign({},cfg,{prevPass:undefined,gas:undefined})})})).json();
+  if(j.ok&&cfg.prevPass){delete cfg.prevPass;saveCfg()}
+  toast(j.ok?'Đã đẩy cấu hình – các điện thoại sẽ tự tải khi mở app':'Lỗi: '+(j.error||''),!j.ok)}catch(e){toast('Không kết nối được Google Sheet',1)}};
+async function pullCfg(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=config')).json();
+ if(j.ok&&j.config){const keep={gas:cfg.gas,adminPass:cfg.adminPass,prevPass:cfg.prevPass};cfg=Object.assign({},DEF,j.config,keep);saveCfg();brand();checkLic()}}catch(e){}}
+
+$('licBtn').onclick=async()=>{sv('cc_lic',$('licKey').value.trim().toUpperCase());await checkLic();toast(licOk?'Kích hoạt thành công':'Key không đúng với tên đơn vị',!licOk)};
+$('auGen').onclick=async()=>{if(await sha($('auPass').value)!==AUTHOR_H){$('auOut').textContent='Sai mật khẩu tác giả';return}$('auOut').textContent=await mkKey($('auOrg').value||cfg.org)};
+
+/* khởi động */
+(async()=>{await checkLic();brand();show(me&&emp(me)?'vHome':'vLogin');await pullCfg();sync();if(me&&!emp(me)){me=null;show('vLogin')}})();
+}
+</script>
+</body>
+</html>
