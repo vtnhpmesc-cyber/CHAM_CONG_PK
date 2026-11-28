@@ -78,7 +78,7 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
 </head>
 <body>
 <header><div id="hLogo" class="logo">PKĐK</div><div class="t"><b id="hOrg">Phòng khám Đa khoa Hải Phòng</b><small>Chấm công nhận diện khuôn mặt</small></div></header>
-<div id="lic" class="banner hide">Bản dùng thử – chưa nhập key bản quyền (Quản trị → Bản quyền)</div>
+<div id="lic" class="banner hide" role="button" tabindex="0" style="cursor:pointer">Bản dùng thử – chưa nhận được bản quyền. Chạm để kiểm tra lại</div>
 
 <main class="wrap">
 <!-- ĐĂNG NHẬP -->
@@ -242,11 +242,27 @@ function brand(){
  $('foot').innerHTML='<b>'+esc(cfg.co)+'</b><br>'+esc(cfg.org)+' · '+esc(cfg.addr)+' · ĐT '+esc(cfg.phone)+'<br>© Bản quyền: tác giả '+esc(AUTHOR)+' – xây dựng &amp; đóng gói webapp';
  $('lic').classList.toggle('hide',licOk);
 }
+let srvLic='';/* ok | none | old | offline | nogas */
+const SRV_MSG={ok:'Đã lưu trên Google Sheet – mọi thiết bị tự nhận',none:'Google Sheet CHƯA có bản quyền – vào Quản trị → Bản quyền bấm “Lưu bản quyền lên Sheet”',old:'Apps Script đang chạy bản cũ – dán Code.gs mới rồi Triển khai → Quản lý triển khai → Phiên bản mới',offline:'Không kết nối được Apps Script – kiểm tra mạng / link',nogas:'Chưa có link Apps Script trong code (GAS_URL)'};
 async function checkLic(){const k=ld('cc_lic','');licOk=!!k&&k===await mkKey(cfg.org);brand();
- $('licSt').innerHTML=licOk?'<span class="pill p-ok">Đã kích hoạt cho '+esc(cfg.org)+'</span>'+(cfg.gas?' <span class="pill p-mut">Đã lưu trên Google Sheet</span>':''):'<span class="pill p-bad">Chưa kích hoạt – dùng thử</span>'}
-async function pullLic(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=license')).json();
- if(j.ok&&j.key){sv('cc_lic',String(j.key).toUpperCase());if(j.org&&j.org!==cfg.org&&j.key===await mkKey(j.org)){cfg.org=j.org;saveCfg()}}
- await checkLic()}catch(e){}}
+ $('licSt').innerHTML=(licOk?'<span class="pill p-ok">Đã kích hoạt cho '+esc(cfg.org)+'</span>':'<span class="pill p-bad">Chưa kích hoạt – dùng thử</span>')+
+  (srvLic?'<p style="margin:6px 0 0;font-size:14px;color:'+(srvLic==='ok'?'var(--ok)':'var(--bad)')+'">Trên Sheet: '+esc(SRV_MSG[srvLic])+'</p>':'')+
+  (licOk&&srvLic&&srvLic!=='ok'&&cfg.gas?'<button class="btn sm" id="licPush" style="margin-top:6px">Lưu bản quyền lên Sheet</button>':'');
+ const bp=$('licPush');if(bp)bp.onclick=()=>pushLic(true)}
+async function useKey(key,org){key=String(key||'').trim().toUpperCase();if(!key)return false;
+ if(key===await mkKey(cfg.org)){sv('cc_lic',key);return true}
+ if(org&&key===await mkKey(org)){cfg.org=org;saveCfg();sv('cc_lic',key);return true}return false}
+async function pushLic(loud){const k=ld('cc_lic','');if(!cfg.gas||!k||k!==await mkKey(cfg.org))return false;
+ try{const j=loud?await adminCall(p=>gasPost({action:'setLicense',pass:p,key:k,org:cfg.org})):await gasPost({action:'setLicense',pass:sheetPass(),key:k,org:cfg.org});
+  if(j.ok)srvLic='ok';else if(j.error&&/hợp lệ/.test(j.error))srvLic='old';
+  if(loud)toast(j.ok?'Đã lưu bản quyền lên Google Sheet – mọi thiết bị tự nhận':'Chưa lưu được: '+(j.error||''),!j.ok);await checkLic();return j.ok}catch(e){if(loud)toast('Không kết nối được Apps Script',1);return false}}
+async function pullLic(){if(!cfg.gas){srvLic='nogas';await checkLic();return}
+ try{const j=await (await fetch(cfg.gas+'?action=license',{cache:'no-store'})).json();
+  if(!('key' in j))srvLic='old';
+  else if(j.key&&await useKey(j.key,j.org))srvLic='ok';
+  else{srvLic='none';await pushLic(false)}  /* máy đã kích hoạt (máy quản trị) tự đẩy key lên Sheet */
+ }catch(e){srvLic='offline'}
+ await checkLic()}
 
 /* ---------- điều hướng ---------- */
 function show(v){
@@ -443,8 +459,8 @@ $('saveCfg').onclick=async()=>{Object.assign(cfg,{org:$('sOrg').value.trim()||DE
  const f=$('sLogo').files[0];if(f){cfg.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
  saveCfg();await pullLic();await checkLic();toast('Đã lưu cài đặt')};
 $('pushCfg').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
- try{const j=await adminCall(p=>gasPost({action:'saveConfig',pass:p,config:Object.assign({},cfg,{prevPass:undefined,sheetPass:undefined,gas:undefined})}));
-  if(j.ok){delete cfg.prevPass;delete cfg.sheetPass;saveCfg()}
+ try{const j=await adminCall(p=>gasPost({action:'saveConfig',pass:p,config:Object.assign({},cfg,{prevPass:undefined,sheetPass:undefined,gas:undefined,license:licOk?{key:ld('cc_lic',''),org:cfg.org}:undefined})}));
+  if(j.ok){delete cfg.prevPass;delete cfg.sheetPass;saveCfg();if(licOk)srvLic='ok';checkLic()}
   toast(j.ok?'Đã đẩy cấu hình – các điện thoại sẽ tự tải khi mở app':'Lỗi: '+(j.error||''),!j.ok)}catch(e){toast('Không kết nối được Google Sheet',1)}};
 /* gọi máy chủ cần mật khẩu: nếu Sheet báo sai thì hỏi mật khẩu đang lưu trên Sheet rồi thử lại */
 const gasPost=b=>fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}).then(r=>r.json());
@@ -454,17 +470,17 @@ function askPass(){return new Promise(res=>{const m=$('mPass');$('mpIn').value='
 async function adminCall(make){let j=await make(sheetPass());
  while(!j.ok&&/mật khẩu/i.test(j.error||'')){const p=await askPass();if(!p)return j;j=await make(p);if(j.ok){cfg.sheetPass=p;saveCfg()}}
  return j}
-async function pullCfg(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=config')).json();
- if(j.ok&&j.config){const keep={gas:cfg.gas,adminPass:cfg.adminPass,prevPass:cfg.prevPass,sheetPass:cfg.sheetPass};cfg=Object.assign({},DEF,j.config,keep);saveCfg();brand();checkLic()}}catch(e){}}
+async function pullCfg(){if(!cfg.gas)return;try{const j=await (await fetch(cfg.gas+'?action=config',{cache:'no-store'})).json();
+ if(j.ok&&j.config){const keep={gas:cfg.gas,adminPass:cfg.adminPass,prevPass:cfg.prevPass,sheetPass:cfg.sheetPass};cfg=Object.assign({},DEF,j.config,keep);delete cfg.license;saveCfg();if(j.config.license)await useKey(j.config.license.key,j.config.license.org);brand();checkLic()}}catch(e){}}
 
 $('licBtn').onclick=async()=>{const k=$('licKey').value.trim().toUpperCase();
  if(k!==await mkKey(cfg.org)){toast('Key không đúng với tên đơn vị “'+cfg.org+'”',1);return}
  sv('cc_lic',k);await checkLic();
- if(!cfg.gas){toast('Kích hoạt trên máy này. Nhập link Apps Script để mọi thiết bị tự nhận bản quyền.');return}
- try{const j=await adminCall(p=>gasPost({action:'setLicense',pass:p,key:k,org:cfg.org}));
-  toast(j.ok?'Kích hoạt thành công – đã lưu lên Google Sheet, mọi thiết bị tự nhận':'Đã kích hoạt trên máy này, chưa lưu lên Sheet: '+(j.error||''),!j.ok)}catch(e){toast('Đã kích hoạt trên máy này, không kết nối được Google Sheet',1)}};
+ if(!cfg.gas){toast('Đã kích hoạt trên máy này. Cần link Apps Script để mọi thiết bị tự nhận.');return}
+ await pushLic(true)};
 $('auGen').onclick=async()=>{if(await sha($('auPass').value)!==AUTHOR_H){$('auOut').textContent='Sai mật khẩu tác giả';return}$('auOut').textContent=await mkKey($('auOrg').value||cfg.org)};
 
+$('lic').onclick=async()=>{toast('Đang kiểm tra bản quyền…');await pullCfg();await pullLic();toast(licOk?'Đã nhận bản quyền':'Chưa nhận được: '+SRV_MSG[srvLic||'offline'],!licOk)};
 /* khởi động */
 (async()=>{await checkLic();brand();show(me&&emp(me)?'vHome':'vLogin');await pullCfg();await pullLic();sync();if(me&&!emp(me)){me=null;show('vLogin')}})();
 }
