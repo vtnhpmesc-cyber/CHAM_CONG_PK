@@ -14,7 +14,7 @@
 const SHEET = 'ChamCong';
 const FOLDER = 'ChamCong_Anh';
 const HEAD = ['ID', 'Ngày', 'Giờ', 'Loại', 'Mã NV', 'Họ tên', 'Ca', 'Địa điểm', 'Khoảng cách (m)', 'Sai số (m)',
-  'Trong phạm vi', 'Khuôn mặt', 'Độ lệch mặt', 'Vĩ độ', 'Kinh độ', 'Thiết bị', 'Trạng thái', 'Link ảnh', 'Thời điểm (ms)'];
+  'Trong phạm vi', 'Khuôn mặt', 'Độ lệch mặt', 'Vĩ độ', 'Kinh độ', 'Thiết bị', 'Trạng thái', 'Link ảnh', 'Thời điểm (ms)', 'Khung giờ'];
 
 function folder_() {
   const it = DriveApp.getFoldersByName(FOLDER);
@@ -62,7 +62,7 @@ function doGet(e) {
     const recs = v.filter(r => (!p.from || fmt(r[1]) >= p.from) && (!p.to || fmt(r[1]) <= p.to)).map(r => ({
       id: r[0], day: fmt(r[1]), time: r[2] instanceof Date ? Utilities.formatDate(r[2], 'Asia/Ho_Chi_Minh', 'HH:mm') : String(r[2]),
       type: r[3], emp: String(r[4]), name: r[5], shift: r[6], loc: r[7], dist: r[8], acc: r[9], inRange: r[10] === 'Có',
-      face: r[11], faceDist: r[12], lat: r[13], lng: r[14], device: r[15], status: r[16], photoUrl: r[17], ts: Number(r[18])
+      face: r[11], faceDist: r[12], lat: r[13], lng: r[14], device: r[15], status: r[16], photoUrl: r[17], ts: Number(r[18]), win: r[19] || ''
     }));
     return out_({ ok: true, records: recs });
   }
@@ -86,19 +86,23 @@ function doPost(e) {
         url = f.getUrl();
       }
       sh.appendRow([r.id, r.day, r.time, r.type, r.emp, r.name, r.shift, r.loc, r.dist, r.acc ? Math.round(r.acc) : '',
-        r.inRange ? 'Có' : 'Không', r.face, r.faceDist, r.lat, r.lng, r.device, r.status, url, r.ts]);
+        r.inRange ? 'Có' : 'Không', r.face, r.faceDist, r.lat, r.lng, r.device, r.status, url, r.ts, r.win || '']);
       return out_({ ok: true, url: url });
     }
     const c = readConfig_();
     if (b.action === 'saveConfig') {
-      if (c && b.pass !== c.adminPass) return out_({ ok: false, error: 'Sai mật khẩu quản trị' });
+      if (c && c.adminPass && b.pass !== c.adminPass) return out_({ ok: false, error: 'Sai mật khẩu quản trị' });
       const it = folder_().getFilesByName('config.json');
       const txt = JSON.stringify(b.config);
       if (it.hasNext()) it.next().setContent(txt); else folder_().createFile('config.json', txt, 'application/json');
+      const L = b.config && b.config.license;   // cấu hình đẩy lên kèm key bản quyền hợp lệ → lưu luôn
+      if (L && L.org && String(L.key).toUpperCase() === mkKey_(L.org))
+        PropertiesService.getScriptProperties().setProperties({ LIC_KEY: mkKey_(L.org), LIC_ORG: L.org,
+          LIC_AT: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd HH:mm') });
       return out_({ ok: true });
     }
     if (b.action === 'setLicense') {
-      if (c && b.pass !== c.adminPass) return out_({ ok: false, error: 'Sai mật khẩu quản trị' });
+      if (c && c.adminPass && b.pass !== c.adminPass) return out_({ ok: false, error: 'Sai mật khẩu quản trị' });
       const key = String(b.key || '').trim().toUpperCase(), org = String(b.org || '').trim();
       if (!org || key !== mkKey_(org)) return out_({ ok: false, error: 'Key không đúng với tên đơn vị' });
       PropertiesService.getScriptProperties().setProperties({ LIC_KEY: key, LIC_ORG: org,
@@ -116,4 +120,19 @@ function doPost(e) {
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   } finally { lock.releaseLock(); }
+}
+
+/**
+ * QUÊN MẬT KHẨU QUẢN TRỊ TRÊN SHEET:
+ * Trong trình soạn Apps Script, chọn hàm datLaiMatKhau ở thanh trên → bấm Chạy.
+ * Mật khẩu trên Sheet bị xóa; lần “Đẩy cấu hình lên Sheet” kế tiếp sẽ được chấp nhận
+ * và Sheet nhận mật khẩu quản trị của máy đẩy. Bản quyền đã kích hoạt KHÔNG bị ảnh hưởng.
+ */
+function datLaiMatKhau() {
+  const it = folder_().getFilesByName('config.json');
+  if (!it.hasNext()) { Logger.log('Chưa có cấu hình – không cần đặt lại.'); return; }
+  const f = it.next(), c = JSON.parse(f.getBlob().getDataAsString());
+  delete c.adminPass;
+  f.setContent(JSON.stringify(c));
+  Logger.log('Đã xóa mật khẩu trên Sheet. Hãy bấm “Đẩy cấu hình lên Sheet” trên máy quản trị.');
 }

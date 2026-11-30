@@ -107,6 +107,11 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
    <div class="row"><span>Kiểu chấm</span><b class="pill p-warn">Nhận diện – Camera</b></div>
   </div>
  </div>
+ <div class="card" id="remCard"><div class="pad">
+  <div id="remMsg" style="font-weight:600"></div>
+  <div id="remWin" style="font-size:14px;color:var(--mut);margin-top:2px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost sm" id="remIcs">Thêm nhắc vào lịch điện thoại</button><button class="btn ghost sm" id="remNoti">Bật thông báo khi mở app</button></div>
+ </div></div>
  <div class="card">
   <h3><span id="nextType">Chấm vào</span><span class="pill p-mut" id="faceSt">Khuôn mặt: chưa bật</span></h3>
   <div class="cam">
@@ -121,7 +126,7 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
    <button class="btn ghost sm" id="enroll">Đăng ký khuôn mặt mẫu</button>
   </div>
  </div>
- <div class="note"><b>Chú ý</b><ul><li>Trình duyệt khuyến nghị: Safari (iPhone) và Chrome (Android).</li><li>Chụp rõ mặt, không đeo khẩu trang, thấy được không gian nơi làm việc.</li><li>Cho phép Camera và Vị trí khi trình duyệt hỏi.</li></ul></div>
+ <div class="note"><b>Chú ý</b><ul><li>Chấm công trong khung <b id="remRule">30 phút trước và sau</b> giờ vào làm, và 30 phút trước và sau giờ về.</li><li>Trình duyệt khuyến nghị: Safari (iPhone) và Chrome (Android).</li><li>Chụp rõ mặt, không đeo khẩu trang, thấy được không gian nơi làm việc.</li><li>Cho phép Camera và Vị trí khi trình duyệt hỏi.</li></ul></div>
 </section>
 
 <!-- LỊCH SỬ -->
@@ -143,7 +148,7 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
   <button class="btn" id="admIn" style="margin-top:10px;width:100%">Vào quản trị</button>
   <p style="font-size:13px;color:var(--mut)">Mật khẩu mặc định: admin123 – đổi ngay sau khi đăng nhập.</p></div></div>
  <div id="admBody" class="hide">
-  <div class="card"><h3>Bảng chấm công <button class="btn sm" id="csv">Xuất Excel (CSV)</button></h3><div class="pad">
+  <div class="card"><h3>Bảng chấm công <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="xlsx">Xuất bảng chấm công Excel</button><button class="btn ghost sm" id="csv">CSV chi tiết</button></span></h3><div class="pad">
    <div class="g2"><div><label for="fFrom">Từ ngày</label><input type="date" id="fFrom"></div><div><label for="fTo">Đến ngày</label><input type="date" id="fTo"></div></div>
    <div class="g2" style="margin-top:8px"><select id="fEmp"></select><button class="btn ghost" id="pull">Tải từ Google Sheet</button></div>
    <div id="admList" style="margin-top:8px"></div></div></div>
@@ -161,6 +166,9 @@ td.r,th.r{text-align:right}.scroll{overflow-x:auto}
    <label for="sBlock">Khi ở ngoài phạm vi</label><select id="sBlock"><option value="0">Cho chấm, đánh dấu “Ngoài phạm vi” để HR duyệt</option><option value="1">Không cho chấm</option></select>
    <label for="sFace">Nhận diện khuôn mặt</label><select id="sFace"><option value="0">Ghi nhận, không bắt buộc khớp</option><option value="1">Bắt buộc khớp khuôn mặt mẫu</option></select>
    <label for="sThr">Ngưỡng khớp (0.40 chặt – 0.60 lỏng)</label><input id="sThr" type="number" step="0.01" min="0.3" max="0.7">
+   <label for="sRem">Khung nhắc chấm công (± phút quanh giờ vào và giờ ra)</label><input id="sRem" type="number" min="5" max="120" step="5">
+   <label for="sEmail">Email ghi trên bảng chấm công Excel</label><input id="sEmail" type="email">
+   <label for="sPlace">Địa điểm ghi trên bảng chấm công Excel</label><input id="sPlace">
    <label for="sGas">Link Google Apps Script (đồng bộ nhiều điện thoại)</label><input id="sGas" placeholder="https://script.google.com/macros/s/…/exec">
    <label for="sPass">Đổi mật khẩu quản trị</label><input id="sPass" type="password" placeholder="Để trống nếu không đổi">
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="saveCfg">Lưu cài đặt</button><button class="btn ghost" id="pushCfg">Đẩy cấu hình lên Sheet</button><button class="btn ghost" id="admOut">Thoát quản trị</button></div>
@@ -219,7 +227,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function mkKey(org){const h=(await sha('PKDKHP-CHAMCONG|'+org.trim().toUpperCase())).slice(0,12).toUpperCase();return h.match(/.{4}/g).join('-')}
 
-const DEF={org:'Phòng khám Đa khoa Hải Phòng',co:'CÔNG TY CỔ PHẦN DỊCH VỤ Y TẾ HÀ NỘI',addr:'33 Kỳ Đồng, Phường Hồng Bàng, Thành phố Hải Phòng',phone:'0225 3530 838',logo:'',adminPass:'admin123',block:0,face:0,thr:.5,gas:'',
+const DEF={org:'Phòng khám Đa khoa Hải Phòng',co:'CÔNG TY CỔ PHẦN DỊCH VỤ Y TẾ HÀ NỘI',addr:'33 Kỳ Đồng, Phường Hồng Bàng, Thành phố Hải Phòng',phone:'0225 3530 838',logo:'',adminPass:'admin123',block:0,face:0,thr:.5,gas:'',email:'vtn.hpmesc@gmail.com',place:'PKĐKHP',remind:30,
  locations:[{id:'L1',name:'PKĐK Hải Phòng – 33 Kỳ Đồng',lat:20.8610,lng:106.6830,r:150}],
  shifts:[{id:'S1',name:'Hành chính 7h30–17h',start:'07:30',end:'17:00',grace:5},{id:'S2',name:'Ca sáng 6h–14h',start:'06:00',end:'14:00',grace:5}],
  employees:[{id:'NV001',name:'Nguyễn Văn A',title:'Kỹ thuật viên X-quang',shift:'S1',pin:'1234',desc:null}]};
@@ -353,7 +361,8 @@ $('punch').onclick=async()=>{const e=emp(me);if(!e)return;const t=new Date(),tdy
   lat:pos?.lat??null,lng:pos?.lng??null,acc:pos?.acc??null,dist:pos?.near?Math.round(pos.near.d):null,loc:pos?.near?.l.name||'',inRange:!!pos?.inR,
   face:faceRes?.st||'none',faceDist:faceRes?.d!=null?+faceRes.d.toFixed(3):null,photo:snap(),device:dev,shift:shiftOf(e)?.id,status:'Chờ duyệt',synced:false};
  recs.push(r);sv('cc_recs',recs);renderHome();
- toast(r.inRange?'Chấm công thành công!':'Đã chấm – NGOÀI phạm vi, chờ quản lý duyệt',!r.inRange);
+ r.win=inWin(r.type,r.ts,shiftOf(e))?'Đúng khung':'Ngoài khung giờ';sv('cc_recs',recs);
+ toast(!r.inRange?'Đã chấm – NGOÀI phạm vi, chờ quản lý duyệt':r.win!=='Đúng khung'?'Chấm công thành công – nhưng NGOÀI khung ±'+(cfg.remind||30)+' phút':'Chấm công thành công!',!r.inRange||r.win!=='Đúng khung');
  sync()};
 async function sync(){if(!cfg.gas)return;for(const r of recs.filter(x=>!x.synced)){
  try{const res=await fetch(cfg.gas,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'punch',record:r})});const j=await res.json();
@@ -365,6 +374,42 @@ function calc(list,sh){const vin=list[0],vout=list.length>1?list[list.length-1]:
  if(vin&&sh){const d=new Date(vin.ts),m=d.getHours()*60+d.getMinutes()-mins(sh.start);late=m>(+sh.grace||0)?m:0}
  if(vout&&sh){const d=new Date(vout.ts),m=mins(sh.end)-(d.getHours()*60+d.getMinutes());early=m>0?m:0}
  return{vin,vout,late,early,cong:vin&&vout?1:vin?.5:0}}
+/* ---------- nhắc chấm công ---------- */
+const fm=m=>pad(Math.floor((m+1440)%1440/60))+':'+pad((m+1440)%60);
+function wins(sh){const R=+cfg.remind||30,a=mins(sh.start),b=mins(sh.end);return{inS:a-R,inE:a+R,outS:b-R,outE:b+R,R}}
+function inWin(type,ts,sh){if(!sh)return true;const w=wins(sh),d=new Date(ts),m=d.getHours()*60+d.getMinutes();return type==='Vào'?m>=w.inS&&m<=w.inE:m>=w.outS&&m<=w.outE}
+function remindUI(){const e=emp(me),c=$('remCard');if(!e||!c)return;const sh=shiftOf(e);if(!sh){c.classList.add('hide');return}
+ const w=wins(sh),n=new Date(),m=n.getHours()*60+n.getMinutes(),L=todays(e.id),hasIn=L.length>0,hasOut=L.length>1;
+ $('remRule').textContent=w.R+' phút trước và sau';
+ $('remWin').textContent='Khung chấm vào '+fm(w.inS)+'–'+fm(w.inE)+' · Khung chấm ra '+fm(w.outS)+'–'+fm(w.outE);
+ let msg,cls;
+ if(n.getDay()===0&&!hasIn){msg='Chủ nhật – không có nhắc chấm công';cls='p-mut'}
+ else if(!hasIn&&m>w.outE){msg='⚠ Hôm nay chưa chấm công';cls='p-bad'}
+ else if(!hasIn&&m>=w.inS&&m<=w.inE){msg='⏰ Đang trong khung chấm VÀO – hãy chấm công ngay (còn '+(w.inE-m)+' phút)';cls='p-warn'}
+ else if(!hasIn&&m<w.inS){msg='Chưa đến giờ chấm vào – mở lại app lúc '+fm(w.inS);cls='p-mut'}
+ else if(!hasIn&&m>w.inE&&m<w.outS){msg='⚠ Đã quá khung chấm vào '+fm(w.inE)+' – chấm ngay, sẽ ghi nhận ngoài khung giờ';cls='p-bad'}
+ else if(m>=w.outS&&m<=w.outE&&!(hasOut&&inWin('Ra',L[L.length-1].ts,sh))){msg='⏰ Đang trong khung chấm RA – nhớ chấm công trước khi về (còn '+(w.outE-m)+' phút)';cls='p-warn'}
+ else if(hasIn&&m<w.outS){msg='✓ Đã chấm vào lúc '+L[0].time+'. Nhắc chấm ra từ '+fm(w.outS);cls='p-ok'}
+ else if(hasOut){msg='✓ Đã chấm đủ vào/ra hôm nay';cls='p-ok'}
+ else{msg='⚠ Đã quá khung chấm ra '+fm(w.outE)+' mà chưa chấm ra';cls='p-bad'}
+ $('remMsg').textContent=msg;c.style.borderLeft='5px solid '+({'p-warn':'var(--warn)','p-bad':'var(--bad)','p-ok':'var(--ok)','p-mut':'var(--line)'}[cls]);
+ /* nhắc khi vừa vào khung (app đang mở) */
+ const key=n.getDay()===0?'':(!hasIn&&m>=w.inS&&m<=w.inE)?'in':(m>=w.outS&&m<=w.outE&&!hasOut)?'out':'';
+ if(key&&remindUI.last!==dkey(n)+key){remindUI.last=dkey(n)+key;notify(key==='in'?'Đến giờ chấm công VÀO':'Đến giờ chấm công RA',msg)}}
+function notify(t,b){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+ toast(t+' – '+b.replace(/^[^\wÀ-ỹ]+/,''));
+ try{if(window.Notification&&Notification.permission==='granted'){new Notification(t,{body:b,tag:'chamcong'})}}catch(e){}}
+setInterval(()=>{if(!$('vHome').classList.contains('hide'))remindUI()},30000);
+$('remNoti').onclick=async()=>{if(!window.Notification){toast('Trình duyệt này không hỗ trợ thông báo – dùng “Thêm nhắc vào lịch điện thoại”',1);return}
+ const p=await Notification.requestPermission();toast(p==='granted'?'Đã bật – app sẽ nhắc khi đang mở (kể cả chạy nền)':'Chưa được cấp quyền thông báo',p!=='granted')};
+$('remIcs').onclick=()=>{const e=emp(me),sh=shiftOf(e);if(!sh)return;const w=wins(sh),d=new Date(),ds=dkey(d).replace(/-/g,'');
+ const t=m=>pad(Math.floor(m/60))+pad(m%60)+'00',stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const ev=(id,title,a,b)=>['BEGIN:VEVENT','UID:'+id+'-'+e.id+'@chamcong','DTSTAMP:'+stamp,'DTSTART:'+ds+'T'+t(a),'DTEND:'+ds+'T'+t(b),'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA','SUMMARY:'+title,
+  'DESCRIPTION:'+cfg.org+' – chấm công trong khung '+fm(a)+'–'+fm(b)+'. Mở app: '+location.href.split('#')[0],'URL:'+location.href.split('#')[0],
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0M','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title+' – sắp hết khung','TRIGGER:PT'+(2*w.R-10)+'M','END:VALARM','END:VEVENT'].join('\r\n');
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PKDKHP//ChamCong//VI','CALSCALE:GREGORIAN',ev('in','⏰ Chấm công VÀO',Math.max(0,w.inS),Math.min(1439,w.inE)),ev('out','⏰ Chấm công RA',Math.max(0,w.outS),Math.min(1439,w.outE)),'END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));a.download='nhac-cham-cong.ics';document.body.appendChild(a);a.click();a.remove();
+ toast('Mở file nhac-cham-cong.ics → Thêm vào Lịch. Lịch sẽ nhắc từ Thứ 2 đến Thứ 7.')};
 function renderHome(){const e=emp(me);if(!e){show('vLogin');return}
  const sh=shiftOf(e),list=todays(e.id),c=calc(list,sh);
  $('meTag').textContent=e.name+' – '+e.id;$('shName').textContent='Ca làm: '+(sh?sh.name:'—');
@@ -375,7 +420,7 @@ function renderHome(){const e=emp(me);if(!e){show('vLogin');return}
  $('who').textContent=e.name+' – '+e.id+(e.title?' · '+e.title:'');
  const shots=list.slice(-3).reverse();
  $('thumbs').innerHTML='<div style="background-image:url(\''+esc(e.photo||'')+'\')"><i>mẫu</i></div>'+[0,1,2].map(i=>'<div style="background-image:url(\''+esc(shots[i]?.photo||'')+'\')"></div>').join('');
- startGeo();locUI();updPunch()}
+ startGeo();locUI();updPunch();remindUI()}
 setInterval(()=>{const d=new Date();$('clock').textContent=dkey(d)+' '+d.toLocaleTimeString('vi-VN',{hour12:false})},1000);
 
 function recRow(r,adm){const ph=r.photo||'';
@@ -402,7 +447,7 @@ function renderAdm(){$('admLock').classList.toggle('hide',isAdm);$('admBody').cl
  const t=dkey(new Date());if(!$('fFrom').value)$('fFrom').value=t;if(!$('fTo').value)$('fTo').value=t;
  $('fEmp').innerHTML='<option value="">Tất cả nhân viên</option>'+cfg.employees.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.id+' – '+e.name)+'</option>').join('');
  renderAdmList();renderEmp();renderLoc();renderSh();
- $('sOrg').value=cfg.org;$('sCo').value=cfg.co;$('sAddr').value=cfg.addr;$('sPhone').value=cfg.phone;$('sBlock').value=cfg.block;$('sFace').value=cfg.face;$('sThr').value=cfg.thr;$('sGas').value=cfg.gas;checkLic()}
+ $('sOrg').value=cfg.org;$('sCo').value=cfg.co;$('sAddr').value=cfg.addr;$('sPhone').value=cfg.phone;$('sBlock').value=cfg.block;$('sFace').value=cfg.face;$('sThr').value=cfg.thr;$('sRem').value=cfg.remind;$('sEmail').value=cfg.email||'';$('sPlace').value=cfg.place||'';$('sGas').value=cfg.gas;checkLic()}
 function filtered(){const f=$('fFrom').value,t=$('fTo').value,e=$('fEmp').value;return recs.filter(r=>(!f||r.day>=f)&&(!t||r.day<=t)&&(!e||r.emp===e)).sort((a,b)=>b.ts-a.ts)}
 function renderAdmList(){const l=filtered();$('admList').innerHTML=l.length?'<p style="color:var(--mut);margin:4px 0">'+l.length+' lượt chấm · '+l.filter(r=>!r.inRange).length+' ngoài phạm vi</p>'+l.map(r=>recRow(r,1)).join(''):'<p style="color:var(--mut)">Không có lượt chấm nào trong khoảng này trên máy này. Bấm “Tải từ Google Sheet” để xem của mọi điện thoại.</p>'}
 ['fFrom','fTo','fEmp'].forEach(i=>$(i).onchange=renderAdmList);
@@ -410,11 +455,52 @@ $('admList').onclick=ev=>{const a=ev.target.dataset.ap,j=ev.target.dataset.rj,id
  r.status=a?'Đã duyệt':'Hủy';sv('cc_recs',recs);renderAdmList();
  if(cfg.gas)adminCall(p=>gasPost({action:'status',pass:p,id:r.id,status:r.status})).then(j=>{if(!j.ok)toast('Chưa cập nhật lên Sheet: '+(j.error||''),1)}).catch(()=>{})};
 $('csv').onclick=()=>{if(!licOk){toast('Cần kích hoạt bản quyền để xuất Excel',1);return}
- const H=['Ngày','Giờ','Loại','Mã NV','Họ tên','Ca','Địa điểm','Khoảng cách (m)','Sai số (m)','Trong phạm vi','Khuôn mặt','Độ lệch mặt','Vĩ độ','Kinh độ','Thiết bị','Trạng thái','Link ảnh'];
+ const H=['Ngày','Giờ','Loại','Mã NV','Họ tên','Ca','Địa điểm','Khoảng cách (m)','Sai số (m)','Trong phạm vi','Khuôn mặt','Độ lệch mặt','Vĩ độ','Kinh độ','Thiết bị','Trạng thái','Khung giờ','Link ảnh'];
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=filtered().reverse().map(r=>[r.day,r.time,r.type,r.emp,r.name,r.shift,r.loc,r.dist,r.acc!=null?Math.round(r.acc):'',r.inRange?'Có':'Không',r.face,r.faceDist,r.lat,r.lng,r.device,r.status,r.photoUrl||''].map(q).join(','));
+ const rows=filtered().reverse().map(r=>[r.day,r.time,r.type,r.emp,r.name,r.shift,r.loc,r.dist,r.acc!=null?Math.round(r.acc):'',r.inRange?'Có':'Không',r.face,r.faceDist,r.lat,r.lng,r.device,r.status,r.win||'',r.photoUrl||''].map(q).join(','));
  const b=new Blob(['﻿'+[H.map(q).join(','),...rows].join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ChamCong_'+$('fFrom').value+'_'+$('fTo').value+'.csv';a.click()};
+$('xlsx').onclick=async()=>{if(!licOk){toast('Cần kích hoạt bản quyền để xuất Excel',1);return}
+ const f=$('fFrom').value,t=$('fTo').value;if(!f||!t||f>t){toast('Chọn khoảng ngày hợp lệ',1);return}
+ toast('Đang tạo file Excel…');
+ const ok=window.ExcelJS||await new Promise(r=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.onload=()=>r(true);sc.onerror=()=>r(false);document.head.appendChild(sc)});
+ if(!ok){toast('Không tải được thư viện Excel – kiểm tra mạng',1);return}
+ const days=[];for(let d=new Date(f+'T00:00:00');dkey(d)<=t;d.setDate(d.getDate()+1))days.push(dkey(d));
+ const fe=$('fEmp').value,ids=new Set(cfg.employees.map(e=>e.id));
+ const staff=cfg.employees.slice();for(const r of recs)if(!ids.has(r.emp)){ids.add(r.emp);staff.push({id:r.emp,name:r.name})}
+ const list=staff.filter(e=>!fe||e.id===fe),by={};
+ for(const r of recs){if(r.status==='Hủy'||r.day<f||r.day>t)continue;(by[r.emp+'|'+r.day]=by[r.emp+'|'+r.day]||[]).push(r)}
+ const wb=new ExcelJS.Workbook();wb.creator=AUTHOR;const ws=wb.addWorksheet('Sheet1');
+ const thin={style:'thin'},bd={top:thin,left:thin,bottom:thin,right:thin},hdFill={type:'pattern',pattern:'solid',fgColor:{argb:'FF6FA8DC'}};
+ ws.getCell('A1').value='Bảng chấm công';ws.getCell('A1').font={bold:true,size:24};
+ [['Email',cfg.email||''],['Địa điểm',cfg.place||''],['Thời gian',f+' đến '+t],['Số lượng nhân viên',list.length]].forEach((x,i)=>{ws.getCell('A'+(4+i)).value=x[0];ws.getCell('B'+(4+i)).value=x[1]});
+ const H=['ID','Tên','Chức vụ','Phòng ban','MSNV'];
+ H.forEach((h,i)=>{const c=ws.getCell(11,i+1);c.value=h});
+ days.forEach((d,i)=>{const col=6+i*2;ws.mergeCells(11,col,11,col+1);ws.getCell(11,col).value=d});
+ for(let c=1;c<=5+days.length*2;c++){const x=ws.getCell(11,c);x.fill=hdFill;x.alignment={horizontal:'center',vertical:'middle'};x.border=bd}
+ list.forEach((e,k)=>{const row=12+k,vals=[String(e.id),e.name||'',e.title||'',e.dept||'',String(e.msnv||'')];
+  vals.forEach((v,i)=>{const c=ws.getCell(row,i+1);c.value=v||null;c.border=bd});
+  days.forEach((d,i)=>{const L=(by[e.id+'|'+d]||[]).sort((a,b)=>a.ts-b.ts),col=6+i*2;
+   const a=L.length?L[0].time:'-',b=L.length?L[L.length-1].time:'-';
+   [a,b].forEach((v,j)=>{const c=ws.getCell(row,col+j);c.value=v;c.alignment={horizontal:'center'};c.border=bd})})});
+ ws.getColumn(1).width=20;ws.getColumn(3).width=15;ws.getColumn(5).width=20;ws.getColumn(2).width=26;ws.getColumn(4).width=14;
+ for(let c=6;c<=5+days.length*2;c++)ws.getColumn(c).width=8;
+ /* Sheet tổng hợp */
+ const s2=wb.addWorksheet('Tổng hợp');
+ s2.addRow(['TỔNG HỢP CHUYÊN CẦN '+f+' đến '+t]).font={bold:true,size:14};
+ s2.addRow([cfg.org+' – '+cfg.co+' · Khung chấm công ±'+(cfg.remind||30)+' phút quanh giờ vào/ra']);s2.addRow([]);
+ const H2=['Mã NV','Họ tên','Chức vụ','Phòng ban','Ca','Ngày có chấm','Ngày công','Lần đi trễ','Phút trễ','Phút về sớm','Lượt ngoài phạm vi','Lượt ngoài khung giờ','Ngày thiếu chấm ra'];
+ const hr=s2.addRow(H2);hr.eachCell(c=>{c.fill=hdFill;c.border=bd;c.font={bold:true};c.alignment={horizontal:'center',vertical:'middle',wrapText:true}});hr.height=32;
+ for(const e of list){const sh=shiftOf(e);let n=0,cong=0,lt=0,lm=0,em=0,out=0,win=0,miss=0;
+  for(const d of days){const L=(by[e.id+'|'+d]||[]).sort((a,b)=>a.ts-b.ts);if(!L.length)continue;n++;const c=calc(L,sh);cong+=c.cong;if(c.late){lt++;lm+=c.late}em+=c.early;if(L.length<2)miss++;
+   for(const r of L){if(!r.inRange)out++}
+   if(sh){if(!inWin('Vào',L[0].ts,sh))win++;if(L.length>1&&!inWin('Ra',L[L.length-1].ts,sh))win++}}
+  const r=s2.addRow([e.id,e.name||'',e.title||'',e.dept||'',sh?.name||'',n,cong,lt,lm,em,out,win,miss]);r.eachCell({includeEmpty:true},c=>c.border=bd)}
+ [12,26,15,14,20,10,10,10,10,11,11,11,11].forEach((w,i)=>s2.getColumn(i+1).width=w);
+ s2.addRow([]);s2.addRow(['© Tác giả '+AUTHOR]).font={italic:true,color:{argb:'FF666666'}};
+ const buf=await wb.xlsx.writeBuffer();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='bang-cham-cong-'+f+'-'+t+'.xlsx';document.body.appendChild(a);a.click();a.remove();
+ toast('Đã xuất bảng chấm công '+list.length+' nhân viên, '+days.length+' ngày')};
 $('pull').onclick=async()=>{if(!cfg.gas){toast('Chưa nhập link Google Apps Script',1);return}
  try{const j=await adminCall(p=>fetch(cfg.gas+'?action=records&pass='+encodeURIComponent(p)+'&from='+$('fFrom').value+'&to='+$('fTo').value).then(r=>r.json()));
   if(!j.ok){toast('Lỗi: '+(j.error||''),1);return}let n=0;for(const r of j.records){const o=recs.find(x=>x.id===r.id);if(o){o.status=r.status;o.photoUrl=r.photoUrl}else{recs.push(Object.assign(r,{synced:true,photo:''}));n++}}
@@ -437,10 +523,10 @@ async function photoDesc(file){const img=await new Promise((r,j)=>{const fr=new 
 function renderEmp(){$('empList').innerHTML=cfg.employees.map((e,i)=>'<div class="row"><div><b>'+esc(e.id)+' – '+esc(e.name)+'</b><br><small style="color:var(--mut)">'+esc(e.title||'')+' · '+esc(shiftOf(e)?.name||'')+'</small></div><div style="display:flex;gap:6px;align-items:center"><span class="pill '+(e.desc?'p-ok':'p-warn')+'">'+(e.desc?'Có mặt mẫu':'Chưa có mẫu')+'</span><button class="btn ghost sm" data-e="'+i+'">Sửa</button></div></div>').join('')||'<p>Chưa có nhân viên.</p>'}
 $('empList').onclick=ev=>{const i=ev.target.dataset.e;if(i!=null)empEdit(+i)};$('empAdd').onclick=()=>empEdit(-1);
 function empEdit(i){const e=i>=0?cfg.employees[i]:{id:'',name:'',title:'',shift:cfg.shifts[0]?.id,pin:''};
- edit(i>=0?'Sửa nhân viên':'Thêm nhân viên',[['id','Mã nhân viên'],['name','Họ tên'],['title','Chức danh'],['shift','Ca làm','select',cfg.shifts.map(s=>[s.id,s.name])],['pin','Mã PIN (4–6 số)'],['photo','Ảnh mẫu khuôn mặt (tùy chọn)','file'],['dev','Khuôn mặt mẫu','select',[['','Giữ nguyên'],['reset','Xóa mẫu để nhân viên đăng ký lại']]]],e,
+ edit(i>=0?'Sửa nhân viên':'Thêm nhân viên',[['id','Mã nhân viên'],['name','Họ tên'],['title','Chức vụ'],['dept','Phòng ban'],['msnv','MSNV (số chấm công, tùy chọn)'],['shift','Ca làm','select',cfg.shifts.map(s=>[s.id,s.name])],['pin','Mã PIN (4–6 số)'],['photo','Ảnh mẫu khuôn mặt (tùy chọn)','file'],['dev','Khuôn mặt mẫu','select',[['','Giữ nguyên'],['reset','Xóa mẫu để nhân viên đăng ký lại']]]],e,
  async o=>{if(!o.id||!o.name||!o.pin){toast('Nhập đủ mã, họ tên, PIN',1);return false}
   if(cfg.employees.some((x,j)=>j!==i&&x.id.toUpperCase()===o.id.toUpperCase())){toast('Trùng mã nhân viên',1);return false}
-  const n=Object.assign(e,{id:o.id,name:o.name,title:o.title,shift:o.shift,pin:o.pin});if(o.dev==='reset'){n.desc=null;n.photo=''}
+  const n=Object.assign(e,{id:o.id,name:o.name,title:o.title,dept:o.dept,msnv:o.msnv,shift:o.shift,pin:o.pin});if(o.dev==='reset'){n.desc=null;n.photo=''}
   const f=$('ed_photo').files[0];if(f){toast('Đang phân tích ảnh mẫu…');const p=await photoDesc(f);n.photo=p.photo;if(p.desc)n.desc=p.desc;else toast('Không tìm thấy khuôn mặt trong ảnh mẫu',1)}
   if(i<0)cfg.employees.push(n)},i>=0?()=>cfg.employees.splice(i,1):null)}
 function renderLoc(){$('locList').innerHTML=cfg.locations.map((l,i)=>'<div class="row"><div><b>'+esc(l.name)+'</b><br><small class="num" style="color:var(--mut)">'+esc(l.lat)+', '+esc(l.lng)+' · bán kính '+esc(l.r)+' m</small></div><button class="btn ghost sm" data-l="'+i+'">Sửa</button></div>').join('')}
@@ -454,7 +540,7 @@ function shEdit(i){const s=i>=0?cfg.shifts[i]:{id:'S'+uid(),name:'',start:'07:30
  edit('Ca làm',[['name','Tên ca'],['start','Giờ vào','time'],['end','Giờ ra','time'],['grace','Cho phép trễ (phút)','number']],s,
  o=>{if(!o.name){toast('Nhập tên ca',1);return false}Object.assign(s,{name:o.name,start:o.start,end:o.end,grace:+o.grace||0});if(i<0)cfg.shifts.push(s)},i>=0?()=>cfg.shifts.splice(i,1):null)}
 
-$('saveCfg').onclick=async()=>{Object.assign(cfg,{org:$('sOrg').value.trim()||DEF.org,co:$('sCo').value.trim(),addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),block:+$('sBlock').value,face:+$('sFace').value,thr:+$('sThr').value||.5,gas:$('sGas').value.trim()});
+$('saveCfg').onclick=async()=>{Object.assign(cfg,{org:$('sOrg').value.trim()||DEF.org,co:$('sCo').value.trim(),addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),block:+$('sBlock').value,face:+$('sFace').value,thr:+$('sThr').value||.5,remind:Math.max(5,+$('sRem').value||30),email:$('sEmail').value.trim(),place:$('sPlace').value.trim(),gas:$('sGas').value.trim()});
  if($('sPass').value){if(!cfg.prevPass)cfg.prevPass=cfg.adminPass;cfg.adminPass=$('sPass').value;$('sPass').value=''}
  const f=$('sLogo').files[0];if(f){cfg.logo=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
  saveCfg();await pullLic();await checkLic();toast('Đã lưu cài đặt')};
